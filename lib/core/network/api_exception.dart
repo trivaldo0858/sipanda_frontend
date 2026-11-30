@@ -7,11 +7,7 @@ class ApiException implements Exception {
   final int? statusCode;
   final Map<String, dynamic>? errors;
 
-  ApiException({
-    required this.message,
-    this.statusCode,
-    this.errors,
-  });
+  ApiException({required this.message, this.statusCode, this.errors});
 
   factory ApiException.fromDio(DioException e) {
     final response = e.response;
@@ -28,7 +24,7 @@ class ApiException implements Exception {
     Map<String, dynamic>? errors;
 
     if (data is Map<String, dynamic>) {
-      msg    = data['message'] as String? ?? msg;
+      msg = data['message'] as String? ?? msg;
       errors = data['errors'] as Map<String, dynamic>?;
 
       // Gabungkan pesan validasi jika ada
@@ -55,10 +51,11 @@ class ApiException implements Exception {
 
   static String _networkErrorMessage(DioExceptionType type) {
     return switch (type) {
-      DioExceptionType.connectionTimeout => 'Koneksi timeout. Periksa jaringan Anda.',
-      DioExceptionType.receiveTimeout    => 'Server tidak merespons. Coba lagi.',
-      DioExceptionType.connectionError   => 'Tidak dapat terhubung ke server.',
-      _                                  => 'Terjadi kesalahan jaringan.',
+      DioExceptionType.connectionTimeout =>
+        'Koneksi timeout. Periksa jaringan Anda.',
+      DioExceptionType.receiveTimeout => 'Server tidak merespons. Coba lagi.',
+      DioExceptionType.connectionError => 'Tidak dapat terhubung ke server.',
+      _ => 'Terjadi kesalahan jaringan.',
     };
   }
 

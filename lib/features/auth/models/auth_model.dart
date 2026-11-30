@@ -2,7 +2,7 @@
 
 // ── Model Posyandu (untuk dropdown login Kader) ───────────
 class PosyanduItem {
-  final int    idPosyandu;
+  final int idPosyandu;
   final String namaPosyandu;
   final String desaKelurahan;
   final String kecamatan;
@@ -17,18 +17,18 @@ class PosyanduItem {
   });
 
   factory PosyanduItem.fromJson(Map<String, dynamic> json) => PosyanduItem(
-    idPosyandu:    json['id_posyandu'] as int,
-    namaPosyandu:  json['nama_posyandu'] as String,
+    idPosyandu: json['id_posyandu'] as int,
+    namaPosyandu: json['nama_posyandu'] as String,
     desaKelurahan: json['desa_kelurahan'] as String? ?? '',
-    kecamatan:     json['kecamatan'] as String? ?? '',
+    kecamatan: json['kecamatan'] as String? ?? '',
     kabupatenKota: json['kabupaten_kota'] as String? ?? '',
   );
 }
 
 // ── Model User yang sedang login ──────────────────────────
 class AuthUser {
-  final int     idUser;
-  final String  role;
+  final int idUser;
+  final String role;
   final String? token;
   final String? username;
 
@@ -47,7 +47,7 @@ class AuthUser {
   final String? alamat;
 
   // Posyandu
-  final int?    idPosyandu;
+  final int? idPosyandu;
   final String? namaPosyandu;
 
   AuthUser({
@@ -67,13 +67,13 @@ class AuthUser {
     this.namaPosyandu,
   });
 
-  bool get isKader    => role == 'Kader';
-  bool get isBidan    => role == 'Bidan';
+  bool get isKader => role == 'Kader' || role == 'Posyandu';
+  bool get isBidan => role == 'Bidan';
   bool get isOrangTua => role == 'OrangTua';
 
   String get displayName {
-    if (isKader)    return namaKader ?? namaPosyandu ?? 'Kader';
-    if (isBidan)    return namaBidan ?? 'Bidan';
+    if (isKader) return namaKader ?? namaPosyandu ?? 'Kader';
+    if (isBidan) return namaBidan ?? 'Bidan';
     if (isOrangTua) return namaIbu ?? 'Orang Tua';
     return 'Pengguna';
   }
@@ -81,40 +81,40 @@ class AuthUser {
   /// Parse dari response login Kader/Bidan
   factory AuthUser.fromLoginResponse(Map<String, dynamic> data) {
     final profil = data['profil'] as Map<String, dynamic>?;
-    final role   = data['role'] as String;
+    final role = data['role'] as String;
 
     // Support dua format:
     // Kader  → data['posyandu']       (nama_posyandu langsung)
     // Bidan  → data['posyandu_aktif'] (nama_posyandu)
-    final posyandu = (data['posyandu_aktif'] ?? data['posyandu'])
-        as Map<String, dynamic>?;
+    final posyandu =
+        (data['posyandu_aktif'] ?? data['posyandu']) as Map<String, dynamic>?;
 
     return AuthUser(
-      idUser:       data['id_user'] as int,
-      role:         role,
-      token:        data['token'] as String?,
-      username:     data['username'] as String?,
-      nip:          profil?['nip'] as String?,
-      namaBidan:    profil?['nama_bidan'] as String? ?? profil?['nama'] as String?,
-      noTelp:       profil?['no_telp'] as String?,
-      namaKader:    role == 'Kader' ? (profil?['nama'] as String?) : null,
-      idPosyandu:   posyandu?['id_posyandu'] as int?,
+      idUser: data['id_user'] as int,
+      role: role,
+      token: data['token'] as String?,
+      username: data['username'] as String?,
+      nip: profil?['nip'] as String?,
+      namaBidan: profil?['nama_bidan'] as String? ?? profil?['nama'] as String?,
+      noTelp: profil?['no_telp'] as String?,
+      namaKader: role == 'Kader' ? (profil?['nama'] as String?) : null,
+      idPosyandu: posyandu?['id_posyandu'] as int?,
       namaPosyandu: posyandu?['nama_posyandu'] as String?,
     );
   }
 
   /// Parse dari response login OrangTua
   factory AuthUser.fromOrangTuaResponse(Map<String, dynamic> data) {
-  final profil = data['profil'] as Map<String, dynamic>?;
-  return AuthUser(
-    idUser:      data['id_user'] as int,
-    role:        'OrangTua',
-    token:       data['token'] as String?,
-    username:    data['username'] as String?,
-    namaIbu:     profil?['nama_ibu'] as String?,       // ← nama_ibu
-    namaAyah: profil?['nama_ayah'] as String?,
-    nikOrangTua: profil?['nik_orang_tua'] as String?,  // ← nik_orang_tua
-    alamat:      profil?['alamat'] as String?,          // ← alamat
-  );
-}
+    final profil = data['profil'] as Map<String, dynamic>?;
+    return AuthUser(
+      idUser: data['id_user'] as int,
+      role: 'OrangTua',
+      token: data['token'] as String?,
+      username: data['username'] as String?,
+      namaIbu: profil?['nama_ibu'] as String?, // ← nama_ibu
+      namaAyah: profil?['nama_ayah'] as String?,
+      nikOrangTua: profil?['nik_orang_tua'] as String?, // ← nik_orang_tua
+      alamat: profil?['alamat'] as String?, // ← alamat
+    );
+  }
 }

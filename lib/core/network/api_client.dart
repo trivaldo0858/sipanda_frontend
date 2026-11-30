@@ -23,10 +23,7 @@ class ApiClient {
       ),
     );
 
-    _dio.interceptors.addAll([
-      _AuthInterceptor(),
-      _LogInterceptor(),
-    ]);
+    _dio.interceptors.addAll([_AuthInterceptor(), _LogInterceptor()]);
   }
 
   Dio get dio => _dio;

@@ -21,21 +21,22 @@ class AuthService {
     }
   }
 
-  // ── LOGIN KADER ───────────────────────────────────────
   Future<AuthUser> loginKader({
-    required int    idPosyandu,
+    required int idPosyandu,
     required String passwordKader,
   }) async {
     try {
       final res = await _dio.post(
         ApiConstants.loginKader,
         data: {
-          'id_posyandu':    idPosyandu,
-          'password_kader': passwordKader,
-        },
+  'id_posyandu': idPosyandu,
+  'password': passwordKader,
+},
       );
+
       final data = res.data['data'] as Map<String, dynamic>;
       final user = AuthUser.fromLoginResponse(data);
+
       await _saveSession(user);
       return user;
     } on DioException catch (e) {
@@ -51,10 +52,7 @@ class AuthService {
     try {
       final res = await _dio.post(
         ApiConstants.loginBidan,
-        data: {
-          'username': username,
-          'password': password,
-        },
+        data: {'username': username, 'password': password},
       );
       final data = res.data['data'] as Map<String, dynamic>;
       final user = AuthUser.fromLoginResponse(data);
@@ -73,10 +71,7 @@ class AuthService {
     try {
       final res = await _dio.post(
         ApiConstants.loginOrangTua,
-        data: {
-          'nik_anak':  nikAnak,
-          'tgl_lahir': tglLahir,
-        },
+        data: {'nik_anak': nikAnak, 'tgl_lahir': tglLahir},
       );
       final data = res.data['data'] as Map<String, dynamic>;
       final user = AuthUser.fromOrangTuaResponse(data);
@@ -91,8 +86,8 @@ class AuthService {
   Future<void> logout() async {
     try {
       await _dio.post(ApiConstants.logout);
-    } catch (_) {}
-    finally {
+    } catch (_) {
+    } finally {
       await _clearSession();
     }
   }
@@ -116,16 +111,16 @@ class AuthService {
     if (token == null || token.isEmpty) return null;
 
     return AuthUser(
-      idUser:       prefs.getInt('auth_user_id') ?? 0,
-      role:         prefs.getString('auth_role') ?? '',
-      token:        token,
-      namaBidan:    prefs.getString('auth_nama_bidan'),
-      namaKader:    prefs.getString('auth_nama_kader'),
-      namaIbu:      prefs.getString('auth_nama_ibu'),
-      namaAyah:     prefs.getString('auth_nama_ayah'),
-      nikOrangTua:  prefs.getString('auth_nik_ortu'),
-      alamat:       prefs.getString('auth_alamat'),
-      idPosyandu:   prefs.getInt('auth_posyandu_id'),
+      idUser: prefs.getInt('auth_user_id') ?? 0,
+      role: prefs.getString('auth_role') ?? '',
+      token: token,
+      namaBidan: prefs.getString('auth_nama_bidan'),
+      namaKader: prefs.getString('auth_nama_kader'),
+      namaIbu: prefs.getString('auth_nama_ibu'),
+      namaAyah: prefs.getString('auth_nama_ayah'),
+      nikOrangTua: prefs.getString('auth_nik_ortu'),
+      alamat: prefs.getString('auth_alamat'),
+      idPosyandu: prefs.getInt('auth_posyandu_id'),
       namaPosyandu: prefs.getString('auth_nama_posyandu'),
     );
   }
@@ -133,19 +128,26 @@ class AuthService {
   // ── PRIVATE: Simpan session ───────────────────────────
   Future<void> _saveSession(AuthUser user) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('auth_token',        user.token ?? '');
-    await prefs.setString('auth_role',         user.role);
-    await prefs.setInt   ('auth_user_id',      user.idUser);
+    await prefs.setString('auth_token', user.token ?? '');
+    await prefs.setString('auth_role', user.role);
+    await prefs.setInt('auth_user_id', user.idUser);
 
     // Simpan semua field profil
-    if (user.namaBidan    != null) await prefs.setString('auth_nama_bidan',    user.namaBidan!);
-    if (user.namaKader    != null) await prefs.setString('auth_nama_kader',    user.namaKader!);
-    if (user.namaIbu      != null) await prefs.setString('auth_nama_ibu',      user.namaIbu!);
-    if (user.namaAyah     != null) await prefs.setString('auth_nama_ayah',     user.namaAyah!);
-    if (user.nikOrangTua  != null) await prefs.setString('auth_nik_ortu',      user.nikOrangTua!);
-    if (user.alamat       != null) await prefs.setString('auth_alamat',        user.alamat!);
-    if (user.idPosyandu   != null) await prefs.setInt   ('auth_posyandu_id',   user.idPosyandu!);
-    if (user.namaPosyandu != null) await prefs.setString('auth_nama_posyandu', user.namaPosyandu!);
+    if (user.namaBidan != null)
+      await prefs.setString('auth_nama_bidan', user.namaBidan!);
+    if (user.namaKader != null)
+      await prefs.setString('auth_nama_kader', user.namaKader!);
+    if (user.namaIbu != null)
+      await prefs.setString('auth_nama_ibu', user.namaIbu!);
+    if (user.namaAyah != null)
+      await prefs.setString('auth_nama_ayah', user.namaAyah!);
+    if (user.nikOrangTua != null)
+      await prefs.setString('auth_nik_ortu', user.nikOrangTua!);
+    if (user.alamat != null) await prefs.setString('auth_alamat', user.alamat!);
+    if (user.idPosyandu != null)
+      await prefs.setInt('auth_posyandu_id', user.idPosyandu!);
+    if (user.namaPosyandu != null)
+      await prefs.setString('auth_nama_posyandu', user.namaPosyandu!);
   }
 
   // ── PRIVATE: Hapus session ────────────────────────────

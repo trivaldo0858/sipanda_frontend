@@ -10,20 +10,20 @@ class AuthProvider extends ChangeNotifier {
   final AuthService _service = AuthService();
 
   AuthStatus _status = AuthStatus.initial;
-  AuthUser?  _user;
-  String?    _errorMessage;
+  AuthUser? _user;
+  String? _errorMessage;
 
-  AuthStatus get status       => _status;
-  AuthUser?  get user         => _user;
-  String?    get errorMessage => _errorMessage;
-  bool get isLoading          => _status == AuthStatus.loading;
-  bool get isAuthenticated    => _status == AuthStatus.authenticated;
+  AuthStatus get status => _status;
+  AuthUser? get user => _user;
+  String? get errorMessage => _errorMessage;
+  bool get isLoading => _status == AuthStatus.loading;
+  bool get isAuthenticated => _status == AuthStatus.authenticated;
 
   List<PosyanduItem> _posyanduList = [];
   bool _posyanduLoading = false;
 
-  List<PosyanduItem> get posyanduList    => _posyanduList;
-  bool               get posyanduLoading => _posyanduLoading;
+  List<PosyanduItem> get posyanduList => _posyanduList;
+  bool get posyanduLoading => _posyanduLoading;
 
   // ── Cek session saat app start ────────────────────────
   Future<void> checkSession() async {
@@ -31,7 +31,7 @@ class AuthProvider extends ChangeNotifier {
     if (loggedIn) {
       // Load user lengkap dari SharedPreferences
       final savedUser = await _service.loadUserFromSession();
-      _user   = savedUser;
+      _user = savedUser;
       _status = AuthStatus.authenticated;
     } else {
       _status = AuthStatus.unauthenticated;
@@ -56,13 +56,13 @@ class AuthProvider extends ChangeNotifier {
 
   // ── Login Kader ───────────────────────────────────────
   Future<bool> loginKader({
-    required int    idPosyandu,
+    required int idPosyandu,
     required String passwordKader,
   }) async {
     _setLoading();
     try {
-      _user   = await _service.loginKader(
-        idPosyandu:    idPosyandu,
+      _user = await _service.loginKader(
+        idPosyandu: idPosyandu,
         passwordKader: passwordKader,
       );
       _status = AuthStatus.authenticated;
@@ -81,10 +81,7 @@ class AuthProvider extends ChangeNotifier {
   }) async {
     _setLoading();
     try {
-      _user   = await _service.loginBidan(
-        username: username,
-        password: password,
-      );
+      _user = await _service.loginBidan(username: username, password: password);
       _status = AuthStatus.authenticated;
       notifyListeners();
       return true;
@@ -101,8 +98,8 @@ class AuthProvider extends ChangeNotifier {
   }) async {
     _setLoading();
     try {
-      _user   = await _service.loginOrangTua(
-        nikAnak:  nikAnak,
+      _user = await _service.loginOrangTua(
+        nikAnak: nikAnak,
         tglLahir: tglLahir,
       );
       _status = AuthStatus.authenticated;
@@ -117,21 +114,21 @@ class AuthProvider extends ChangeNotifier {
   // ── Logout ────────────────────────────────────────────
   Future<void> logout() async {
     await _service.logout();
-    _user         = null;
-    _status       = AuthStatus.unauthenticated;
+    _user = null;
+    _status = AuthStatus.unauthenticated;
     _posyanduList = [];
     notifyListeners();
   }
 
   // ── Private helpers ───────────────────────────────────
   void _setLoading() {
-    _status       = AuthStatus.loading;
+    _status = AuthStatus.loading;
     _errorMessage = null;
     notifyListeners();
   }
 
   void _setError(String message) {
-    _status       = AuthStatus.error;
+    _status = AuthStatus.error;
     _errorMessage = message;
     notifyListeners();
   }

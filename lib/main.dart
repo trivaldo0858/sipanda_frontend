@@ -17,7 +17,7 @@ import 'features/notifikasi/providers/notifikasi_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-    await initializeDateFormatting('id_ID', null); // ← wajib ada
+  await initializeDateFormatting('id_ID', null); // ← wajib ada
   // Inisialisasi API Client (Dio)
   ApiClient.instance.init();
 
@@ -54,14 +54,14 @@ class SipandaApp extends StatelessWidget {
   }
 
   ThemeData _buildTheme() {
-    const Color primary     = Color(0xFF0D6EFD);
-    const Color background  = Color(0xFFF7F9FC);
-    const Color cardWhite   = Color(0xFFFFFFFF);
-    const Color textDark    = Color(0xFF1E293B);
-    const Color textGrey    = Color(0xFF64748B);
-    const Color border      = Color(0xFFE2E8F0);
+    const Color primary = Color(0xFF0D6EFD);
+    const Color background = Color(0xFFF7F9FC);
+    const Color cardWhite = Color(0xFFFFFFFF);
+    const Color textDark = Color(0xFF1E293B);
+    const Color textGrey = Color(0xFF64748B);
+    const Color border = Color(0xFFE2E8F0);
     const Color borderLight = Color(0xFFF1F5F9);
-    const Color danger      = Color(0xFFDC3545);
+    const Color danger = Color(0xFFDC3545);
 
     return ThemeData(
       useMaterial3: true,
@@ -107,10 +107,7 @@ class SipandaApp extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          textStyle: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-          ),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
 
@@ -123,10 +120,7 @@ class SipandaApp extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          textStyle: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-          ),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
 
@@ -134,8 +128,10 @@ class SipandaApp extends StatelessWidget {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: borderLight,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
@@ -156,19 +152,13 @@ class SipandaApp extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: danger, width: 1.5),
         ),
-        hintStyle: const TextStyle(
-          fontSize: 14,
-          color: Color(0xFFCBD5E1),
-        ),
+        hintStyle: const TextStyle(fontSize: 14, color: Color(0xFFCBD5E1)),
         labelStyle: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
           color: textGrey,
         ),
-        errorStyle: const TextStyle(
-          fontSize: 12,
-          color: danger,
-        ),
+        errorStyle: const TextStyle(fontSize: 12, color: danger),
       ),
 
       // ── BottomNavigationBar ─────────────────────
@@ -195,13 +185,8 @@ class SipandaApp extends StatelessWidget {
       // ── SnackBar ────────────────────────────────
       snackBarTheme: SnackBarThemeData(
         backgroundColor: textDark,
-        contentTextStyle: const TextStyle(
-          fontSize: 14,
-          color: cardWhite,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
+        contentTextStyle: const TextStyle(fontSize: 14, color: cardWhite),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         behavior: SnackBarBehavior.floating,
       ),
     );

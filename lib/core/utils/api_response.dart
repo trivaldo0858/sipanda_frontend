@@ -13,16 +13,11 @@ class ApiResponse<T> {
     this.error,
   });
 
-  factory ApiResponse.success(T data, {String? message}) => ApiResponse._(
-        success: true,
-        data: data,
-        message: message,
-      );
+  factory ApiResponse.success(T data, {String? message}) =>
+      ApiResponse._(success: true, data: data, message: message);
 
-  factory ApiResponse.error(String error) => ApiResponse._(
-        success: false,
-        error: error,
-      );
+  factory ApiResponse.error(String error) =>
+      ApiResponse._(success: false, error: error);
 
   bool get isSuccess => success && data != null;
 
