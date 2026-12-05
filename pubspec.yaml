@@ -31,6 +31,7 @@ dependencies:
   flutter:
     sdk: flutter
   dio: ^5.4.0
+  image_picker: ^1.2.2
   shared_preferences: ^2.2.2
   provider: ^6.1.1
   go_router: ^14.2.0
@@ -62,6 +63,9 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/images/chatbot/Friendly Posyandu Health Robot.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

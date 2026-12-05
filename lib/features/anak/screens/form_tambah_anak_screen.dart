@@ -100,12 +100,10 @@ class _FormTambahAnakScreenState extends State<FormTambahAnakScreen> {
         tglLahir: _tglFormatted,
         jenisKelamin: _jenisKelamin,
         namaAyah: _namaAyahCtrl.text.trim(),
-        nikOrangTua: '',
       );
     } else {
       success = await provider.tambahAnak(
         nikAnak: _nikAnakCtrl.text.trim(),
-        nikOrangTua: '',
         namaAnak: _namaAnakCtrl.text.trim(),
         namaIbu: _namaIbuCtrl.text.trim(),
         tglLahir: _tglFormatted,

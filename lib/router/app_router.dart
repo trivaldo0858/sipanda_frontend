@@ -19,6 +19,8 @@ import '../features/jadwal/screens/jadwal_screen.dart';
 import '../features/notifikasi/screens/notifikasi_screen.dart';
 import '../features/kms/screens/kms_screen.dart';
 import '../features/laporan/screens/laporan_screen.dart';
+import '../features/chatbot/providers/chatbot_provider.dart';
+import '../features/chatbot/screens/chatbot_screen.dart';
 
 class AppRouter {
   AppRouter._();
@@ -32,17 +34,17 @@ class AppRouter {
 
       redirect: (context, state) async {
         await authProvider.checkSession();
-        final isLoggedIn  = authProvider.isAuthenticated;
+        final isLoggedIn = authProvider.isAuthenticated;
         final isLoginPage = state.matchedLocation == '/login';
-        final role        = authProvider.user?.role;
+        final role = authProvider.user?.role;
 
         if (!isLoggedIn && !isLoginPage) return '/login';
         if (isLoggedIn && isLoginPage) {
           return switch (role) {
-            'Kader'    => '/dashboard/kader',
-            'Bidan'    => '/dashboard/bidan',
+            'Kader' => '/dashboard/kader',
+            'Bidan' => '/dashboard/bidan',
             'OrangTua' => '/dashboard/ortu',
-            _          => '/login',
+            _ => '/login',
           };
         }
         return null;
@@ -67,7 +69,18 @@ class AppRouter {
         GoRoute(
           path: '/dashboard/ortu',
           name: 'dashboard-ortu',
-          builder: (context, state) => const DashboardOrtuScreen(),
+          builder: (context, state) => ChangeNotifierProvider(
+            create: (_) => ChatbotProvider(),
+            child: const DashboardOrtuScreen(),
+          ),
+        ),
+        GoRoute(
+          path: '/chatbot',
+          name: 'chatbot',
+          builder: (context, state) => ChangeNotifierProvider(
+            create: (_) => ChatbotProvider(),
+            child: const ChatbotScreen(),
+          ),
         ),
         GoRoute(
           path: '/anak',
@@ -93,15 +106,13 @@ class AppRouter {
         GoRoute(
           path: '/pemeriksaan/catat',
           name: 'pemeriksaan-catat',
-          builder: (context, state) =>
-              const PilihAnakPemeriksaanScreen(),
+          builder: (context, state) => const PilihAnakPemeriksaanScreen(),
         ),
         GoRoute(
           path: '/imunisasi/catat',
           name: 'imunisasi-catat',
           builder: (context, state) {
-            final nikAnak =
-                state.uri.queryParameters['nik_anak'] ?? '';
+            final nikAnak = state.uri.queryParameters['nik_anak'] ?? '';
             return CatatImunisasiScreen(nikAnak: nikAnak);
           },
         ),
@@ -126,10 +137,10 @@ class AppRouter {
 
         // ── Placeholder ───────────────────────────────
         GoRoute(
-  path: '/laporan',
-  name: 'laporan',
-  builder: (context, state) => const LaporanScreen(),
-),
+          path: '/laporan',
+          name: 'laporan',
+          builder: (context, state) => const LaporanScreen(),
+        ),
       ],
 
       errorBuilder: (context, state) => Scaffold(
@@ -137,12 +148,16 @@ class AppRouter {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline_rounded,
-                  size: 64, color: Color(0xFFDC3545)),
+              const Icon(
+                Icons.error_outline_rounded,
+                size: 64,
+                color: Color(0xFFDC3545),
+              ),
               const SizedBox(height: 16),
-              const Text('Halaman tidak ditemukan',
-                  style: TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w600)),
+              const Text(
+                'Halaman tidak ditemukan',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+              ),
               const SizedBox(height: 24),
               ElevatedButton(
                 onPressed: () => context.go('/login'),
@@ -168,15 +183,21 @@ class _PlaceholderScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.construction_rounded,
-                size: 48, color: Color(0xFF64748B)),
+            const Icon(
+              Icons.construction_rounded,
+              size: 48,
+              color: Color(0xFF64748B),
+            ),
             const SizedBox(height: 12),
-            Text(title,
-                style: const TextStyle(
-                    fontSize: 16, fontWeight: FontWeight.w600)),
+            Text(
+              title,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 4),
-            const Text('Segera hadir',
-                style: TextStyle(color: Color(0xFF64748B))),
+            const Text(
+              'Segera hadir',
+              style: TextStyle(color: Color(0xFF64748B)),
+            ),
           ],
         ),
       ),

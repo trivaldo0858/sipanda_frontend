@@ -8,7 +8,9 @@ import '../../../core/constants/api_constants.dart';
 import '../models/auth_model.dart';
 
 class AuthService {
-  final Dio _dio = ApiClient.instance.dio;
+  final Dio _dio;
+
+  AuthService({Dio? dio}) : _dio = dio ?? ApiClient.instance.dio;
 
   // ── GET LIST POSYANDU ─────────────────────────────────
   Future<List<PosyanduItem>> getPosyanduList() async {
@@ -28,10 +30,7 @@ class AuthService {
     try {
       final res = await _dio.post(
         ApiConstants.loginKader,
-        data: {
-  'id_posyandu': idPosyandu,
-  'password': passwordKader,
-},
+        data: {'id_posyandu': idPosyandu, 'password': passwordKader},
       );
 
       final data = res.data['data'] as Map<String, dynamic>;
@@ -118,36 +117,101 @@ class AuthService {
       namaKader: prefs.getString('auth_nama_kader'),
       namaIbu: prefs.getString('auth_nama_ibu'),
       namaAyah: prefs.getString('auth_nama_ayah'),
-      nikOrangTua: prefs.getString('auth_nik_ortu'),
       alamat: prefs.getString('auth_alamat'),
+      nikAnak: prefs.getString('auth_nik_anak'),
+      namaAnak: prefs.getString('auth_nama_anak'),
+      tglLahirAnak: prefs.getString('auth_tgl_lahir_anak'),
+      jenisKelaminAnak: prefs.getString('auth_jenis_kelamin_anak'),
+      umurBulanAnak: prefs.getInt('auth_umur_bulan_anak'),
+      umurFormatAnak: prefs.getString('auth_umur_format_anak'),
       idPosyandu: prefs.getInt('auth_posyandu_id'),
       namaPosyandu: prefs.getString('auth_nama_posyandu'),
     );
   }
 
   // ── PRIVATE: Simpan session ───────────────────────────
+
   Future<void> _saveSession(AuthUser user) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('auth_token', user.token ?? '');
+
+    final token = user.token;
+    if (token == null || token.isEmpty) {
+      throw const FormatException('Token autentikasi tidak tersedia.');
+    }
+
+    // Bersihkan data profil dari sesi sebelumnya.
+    await prefs.remove('auth_nama_bidan');
+    await prefs.remove('auth_nama_kader');
+    await prefs.remove('auth_nama_ibu');
+    await prefs.remove('auth_nama_ayah');
+    await prefs.remove('auth_nik_ortu');
+    await prefs.remove('auth_alamat');
+    await prefs.remove('auth_nik_anak');
+    await prefs.remove('auth_nama_anak');
+    await prefs.remove('auth_tgl_lahir_anak');
+    await prefs.remove('auth_jenis_kelamin_anak');
+    await prefs.remove('auth_umur_bulan_anak');
+    await prefs.remove('auth_umur_format_anak');
+    await prefs.remove('auth_posyandu_id');
+    await prefs.remove('auth_nama_posyandu');
+
+    // Simpan data sesi baru.
+    await prefs.setString('auth_token', token);
     await prefs.setString('auth_role', user.role);
     await prefs.setInt('auth_user_id', user.idUser);
 
-    // Simpan semua field profil
-    if (user.namaBidan != null)
+    // Simpan profil sesuai data yang tersedia.
+    if (user.namaBidan != null) {
       await prefs.setString('auth_nama_bidan', user.namaBidan!);
-    if (user.namaKader != null)
+    }
+
+    if (user.namaKader != null) {
       await prefs.setString('auth_nama_kader', user.namaKader!);
-    if (user.namaIbu != null)
+    }
+
+    if (user.namaIbu != null) {
       await prefs.setString('auth_nama_ibu', user.namaIbu!);
-    if (user.namaAyah != null)
+    }
+
+    if (user.namaAyah != null) {
       await prefs.setString('auth_nama_ayah', user.namaAyah!);
-    if (user.nikOrangTua != null)
-      await prefs.setString('auth_nik_ortu', user.nikOrangTua!);
-    if (user.alamat != null) await prefs.setString('auth_alamat', user.alamat!);
-    if (user.idPosyandu != null)
+    }
+
+    if (user.alamat != null) {
+      await prefs.setString('auth_alamat', user.alamat!);
+    }
+
+    if (user.nikAnak != null) {
+      await prefs.setString('auth_nik_anak', user.nikAnak!);
+    }
+
+    if (user.namaAnak != null) {
+      await prefs.setString('auth_nama_anak', user.namaAnak!);
+    }
+
+    if (user.tglLahirAnak != null) {
+      await prefs.setString('auth_tgl_lahir_anak', user.tglLahirAnak!);
+    }
+
+    if (user.jenisKelaminAnak != null) {
+      await prefs.setString('auth_jenis_kelamin_anak', user.jenisKelaminAnak!);
+    }
+
+    if (user.umurBulanAnak != null) {
+      await prefs.setInt('auth_umur_bulan_anak', user.umurBulanAnak!);
+    }
+
+    if (user.umurFormatAnak != null) {
+      await prefs.setString('auth_umur_format_anak', user.umurFormatAnak!);
+    }
+
+    if (user.idPosyandu != null) {
       await prefs.setInt('auth_posyandu_id', user.idPosyandu!);
-    if (user.namaPosyandu != null)
+    }
+
+    if (user.namaPosyandu != null) {
       await prefs.setString('auth_nama_posyandu', user.namaPosyandu!);
+    }
   }
 
   // ── PRIVATE: Hapus session ────────────────────────────
@@ -162,6 +226,12 @@ class AuthService {
     await prefs.remove('auth_nama_ayah');
     await prefs.remove('auth_nik_ortu');
     await prefs.remove('auth_alamat');
+    await prefs.remove('auth_nik_anak');
+    await prefs.remove('auth_nama_anak');
+    await prefs.remove('auth_tgl_lahir_anak');
+    await prefs.remove('auth_jenis_kelamin_anak');
+    await prefs.remove('auth_umur_bulan_anak');
+    await prefs.remove('auth_umur_format_anak');
     await prefs.remove('auth_posyandu_id');
     await prefs.remove('auth_nama_posyandu');
   }

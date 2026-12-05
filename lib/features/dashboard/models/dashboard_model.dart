@@ -44,11 +44,11 @@ class JadwalTerdekat {
   });
 
   factory JadwalTerdekat.fromJson(Map<String, dynamic> json) => JadwalTerdekat(
-        idJadwal: json['id_jadwal'] as int,
-        tglKegiatan: json['tgl_kegiatan'] as String,
-        lokasi: json['lokasi'] as String,
-        agenda: json['agenda'] as String?,
-      );
+    idJadwal: json['id_jadwal'] as int,
+    tglKegiatan: json['tgl_kegiatan'] as String,
+    lokasi: json['lokasi'] as String,
+    agenda: json['agenda'] as String?,
+  );
 }
 
 class AktivitasTerbaru {
@@ -94,16 +94,14 @@ class DashboardBidan {
   });
 
   factory DashboardBidan.fromJson(Map<String, dynamic> json) => DashboardBidan(
-        balitaPerluImunisasi:
-            json['balita_perlu_imunisasi'] as int? ?? 0,
-        imunisasiBulanIni: json['imunisasi_bulan_ini'] as int? ?? 0,
-        pemeriksaanMenungguValidasi:
-            json['pemeriksaan_menunggu_validasi'] as int? ?? 0,
-        aktivitasImunisasi:
-            (json['aktivitas_imunisasi'] as List? ?? [])
-                .map((e) => AktivitasImunisasi.fromJson(e))
-                .toList(),
-      );
+    balitaPerluImunisasi: json['balita_perlu_imunisasi'] as int? ?? 0,
+    imunisasiBulanIni: json['imunisasi_bulan_ini'] as int? ?? 0,
+    pemeriksaanMenungguValidasi:
+        json['pemeriksaan_menunggu_validasi'] as int? ?? 0,
+    aktivitasImunisasi: (json['aktivitas_imunisasi'] as List? ?? [])
+        .map((e) => AktivitasImunisasi.fromJson(e))
+        .toList(),
+  );
 }
 
 class AktivitasImunisasi {
@@ -132,22 +130,99 @@ class AktivitasImunisasi {
 class DashboardOrtu {
   final List<InfoAnak> daftarAnak;
   final JadwalTerdekat? jadwalTerdekat;
-  final int notifikasiUnread;
+  final PrediksiStunting? prediksiStunting;
+  final List<KalenderKegiatan> kalenderKegiatan;
 
   DashboardOrtu({
     required this.daftarAnak,
     this.jadwalTerdekat,
-    required this.notifikasiUnread,
+    this.prediksiStunting,
+    this.kalenderKegiatan = const [],
   });
 
   factory DashboardOrtu.fromJson(Map<String, dynamic> json) => DashboardOrtu(
-        daftarAnak: (json['daftar_anak'] as List? ?? [])
-            .map((e) => InfoAnak.fromJson(e))
-            .toList(),
-        jadwalTerdekat: json['jadwal_terdekat'] != null
-            ? JadwalTerdekat.fromJson(json['jadwal_terdekat'])
-            : null,
-        notifikasiUnread: json['notifikasi_unread'] as int? ?? 0,
+    daftarAnak: (json['daftar_anak'] as List? ?? [])
+        .map((e) => InfoAnak.fromJson(e))
+        .toList(),
+    jadwalTerdekat: json['jadwal_terdekat'] != null
+        ? JadwalTerdekat.fromJson(json['jadwal_terdekat'])
+        : null,
+    prediksiStunting: json['prediksi_stunting'] != null
+        ? PrediksiStunting.fromJson(json['prediksi_stunting'])
+        : null,
+    kalenderKegiatan: (json['kalender_kegiatan'] as List? ?? [])
+        .map((e) => KalenderKegiatan.fromJson(e))
+        .toList(),
+  );
+}
+
+class PrediksiStunting {
+  final String status;
+  final String? reason;
+  final String? mode;
+  final String? message;
+  final String? prediction;
+  final String? tanggalPemeriksaanTerakhir;
+  final Map<String, double> probabilities;
+
+  PrediksiStunting({
+    required this.status,
+    this.reason,
+    this.mode,
+    this.message,
+    this.prediction,
+    this.tanggalPemeriksaanTerakhir,
+    this.probabilities = const {},
+  });
+
+  factory PrediksiStunting.fromJson(Map<String, dynamic> json) {
+    final rawProbabilities = json['probabilities'] as Map?;
+    final probabilities = <String, double>{};
+
+    rawProbabilities?.forEach((key, value) {
+      if (value is num) {
+        probabilities[key.toString()] = value.toDouble();
+      }
+    });
+
+    return PrediksiStunting(
+      status: json['status'] as String? ?? 'unavailable',
+      reason: json['reason'] as String?,
+      mode: json['mode'] as String?,
+      message: json['message'] as String?,
+      prediction: json['prediction'] as String?,
+      tanggalPemeriksaanTerakhir:
+          json['tanggal_pemeriksaan_terakhir'] as String?,
+      probabilities: probabilities,
+    );
+  }
+}
+
+class KalenderKegiatan {
+  final String tanggal;
+  final String jenis;
+  final String nama;
+  final String? waktu;
+  final String? lokasi;
+  final String? keterangan;
+
+  KalenderKegiatan({
+    required this.tanggal,
+    required this.jenis,
+    required this.nama,
+    this.waktu,
+    this.lokasi,
+    this.keterangan,
+  });
+
+  factory KalenderKegiatan.fromJson(Map<String, dynamic> json) =>
+      KalenderKegiatan(
+        tanggal: json['tanggal'] as String,
+        jenis: json['jenis'] as String? ?? 'Posyandu',
+        nama: json['nama'] as String? ?? 'Kegiatan Posyandu',
+        waktu: json['waktu'] as String?,
+        lokasi: json['lokasi'] as String?,
+        keterangan: json['keterangan'] as String?,
       );
 }
 
@@ -156,6 +231,7 @@ class InfoAnak {
   final String namaAnak;
   final String tglLahir;
   final String jenisKelamin;
+  final String? fotoUrl;
   final int umurBulan;
   final double? beratTerakhir;
   final double? tinggiTerakhir;
@@ -166,23 +242,24 @@ class InfoAnak {
     required this.namaAnak,
     required this.tglLahir,
     required this.jenisKelamin,
+    this.fotoUrl,
     required this.umurBulan,
     this.beratTerakhir,
     this.tinggiTerakhir,
     this.lingkarTerakhir,
-
   });
 
   factory InfoAnak.fromJson(Map<String, dynamic> json) => InfoAnak(
-        nikAnak: json['nik_anak'] as String,
-        namaAnak: json['nama_anak'] as String,
-        tglLahir: json['tgl_lahir'] as String,
-        jenisKelamin: json['jenis_kelamin'] as String,
-        umurBulan: json['umur_bulan'] as int? ?? 0,
-        beratTerakhir: (json['berat_terakhir'] as num?)?.toDouble(),
-        tinggiTerakhir: (json["tinggi_terakhir"] as num?)?.toDouble(),
-        lingkarTerakhir:(json["lingkar_terakhir"] as num?)?.toDouble(),
-      );
+    nikAnak: json['nik_anak'] as String,
+    namaAnak: json['nama_anak'] as String,
+    tglLahir: json['tgl_lahir'] as String,
+    jenisKelamin: json['jenis_kelamin'] as String,
+    fotoUrl: json['foto_url'] as String?,
+    umurBulan: json['umur_bulan'] as int? ?? 0,
+    beratTerakhir: (json['berat_terakhir'] as num?)?.toDouble(),
+    tinggiTerakhir: (json["tinggi_terakhir"] as num?)?.toDouble(),
+    lingkarTerakhir: (json["lingkar_terakhir"] as num?)?.toDouble(),
+  );
 
   String get umurFormat {
     if (umurBulan < 12) return '$umurBulan bulan';

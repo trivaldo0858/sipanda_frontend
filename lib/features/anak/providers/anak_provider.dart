@@ -9,19 +9,19 @@ enum AnakStatus { initial, loading, loaded, saving, error }
 class AnakProvider extends ChangeNotifier {
   final AnakService _service = AnakService();
 
-  AnakStatus      _status         = AnakStatus.initial;
-  List<AnakModel> _anakList       = [];
-  AnakModel?      _selectedAnak;
-  String?         _errorMessage;
-  String?         _successMessage;
+  AnakStatus _status = AnakStatus.initial;
+  List<AnakModel> _anakList = [];
+  AnakModel? _selectedAnak;
+  String? _errorMessage;
+  String? _successMessage;
 
-  AnakStatus      get status         => _status;
-  List<AnakModel> get anakList       => _anakList;
-  AnakModel?      get selectedAnak   => _selectedAnak;
-  String?         get errorMessage   => _errorMessage;
-  String?         get successMessage => _successMessage;
+  AnakStatus get status => _status;
+  List<AnakModel> get anakList => _anakList;
+  AnakModel? get selectedAnak => _selectedAnak;
+  String? get errorMessage => _errorMessage;
+  String? get successMessage => _successMessage;
   bool get isLoading => _status == AnakStatus.loading;
-  bool get isSaving  => _status == AnakStatus.saving;
+  bool get isSaving => _status == AnakStatus.saving;
 
   Future<void> loadAnakList({String? search}) async {
     _status = AnakStatus.loading;
@@ -29,10 +29,10 @@ class AnakProvider extends ChangeNotifier {
     notifyListeners();
     try {
       _anakList = await _service.getAnakList(search: search);
-      _status   = AnakStatus.loaded;
+      _status = AnakStatus.loaded;
     } catch (e) {
       _errorMessage = e.toString();
-      _status       = AnakStatus.error;
+      _status = AnakStatus.error;
     }
     notifyListeners();
   }
@@ -42,17 +42,16 @@ class AnakProvider extends ChangeNotifier {
     notifyListeners();
     try {
       _selectedAnak = await _service.getAnakDetail(nikAnak);
-      _status       = AnakStatus.loaded;
+      _status = AnakStatus.loaded;
     } catch (e) {
       _errorMessage = e.toString();
-      _status       = AnakStatus.error;
+      _status = AnakStatus.error;
     }
     notifyListeners();
   }
 
   Future<bool> tambahAnak({
     required String nikAnak,
-    required String nikOrangTua,
     required String namaAnak,
     required String namaIbu,
     required String tglLahir,
@@ -61,30 +60,32 @@ class AnakProvider extends ChangeNotifier {
     String? noTelpIbu,
     String? alamat,
   }) async {
-    _status         = AnakStatus.saving;
-    _errorMessage   = null;
+    _status = AnakStatus.saving;
+    _errorMessage = null;
     _successMessage = null;
     notifyListeners();
+
     try {
       final anak = await _service.tambahAnak(
-        nikAnak:      nikAnak,
-        nikOrangTua:  nikOrangTua,
-        namaAnak:     namaAnak,
-        namaIbu:      namaIbu,
-        tglLahir:     tglLahir,
+        nikAnak: nikAnak,
+        namaAnak: namaAnak,
+        namaIbu: namaIbu,
+        tglLahir: tglLahir,
         jenisKelamin: jenisKelamin,
-        namaAyah:     namaAyah,
-        noTelpIbu:    noTelpIbu,
-        alamat:       alamat,
+        namaAyah: namaAyah,
+        noTelpIbu: noTelpIbu,
+        alamat: alamat,
       );
+
       _anakList.insert(0, anak);
-      _successMessage = 'Data balita berhasil ditambahkan. Akun Orang Tua otomatis dibuat.';
-      _status         = AnakStatus.loaded;
+      _successMessage =
+          'Data anak berhasil ditambahkan. Akun Orang Tua otomatis dibuat.';
+      _status = AnakStatus.loaded;
       notifyListeners();
       return true;
     } catch (e) {
       _errorMessage = e.toString();
-      _status       = AnakStatus.error;
+      _status = AnakStatus.error;
       notifyListeners();
       return false;
     }
@@ -97,39 +98,40 @@ class AnakProvider extends ChangeNotifier {
     required String tglLahir,
     required String jenisKelamin,
     required String namaAyah,
-    required String nikOrangTua,
   }) async {
-    _status         = AnakStatus.saving;
-    _errorMessage   = null;
+    _status = AnakStatus.saving;
+    _errorMessage = null;
     _successMessage = null;
     notifyListeners();
+
     try {
       final updated = await _service.updateAnak(
-        nikAnak:      nikAnak,
-        namaAnak:     namaAnak,
-        namaIbu:      namaIbu,
-        tglLahir:     tglLahir,
+        nikAnak: nikAnak,
+        namaAnak: namaAnak,
+        namaIbu: namaIbu,
+        tglLahir: tglLahir,
         jenisKelamin: jenisKelamin,
-        namaAyah:     namaAyah,
-        nikOrangTua:  nikOrangTua,
+        namaAyah: namaAyah,
       );
+
       final idx = _anakList.indexWhere((a) => a.nikAnak == nikAnak);
       if (idx != -1) _anakList[idx] = updated;
-      _selectedAnak   = updated;
-      _successMessage = 'Data balita berhasil diperbarui.';
-      _status         = AnakStatus.loaded;
+
+      _selectedAnak = updated;
+      _successMessage = 'Data anak berhasil diperbarui.';
+      _status = AnakStatus.loaded;
       notifyListeners();
       return true;
     } catch (e) {
       _errorMessage = e.toString();
-      _status       = AnakStatus.error;
+      _status = AnakStatus.error;
       notifyListeners();
       return false;
     }
   }
 
   Future<bool> hapusAnak(String nikAnak) async {
-    _errorMessage   = null;
+    _errorMessage = null;
     _successMessage = null;
     try {
       await _service.hapusAnak(nikAnak);
@@ -145,7 +147,7 @@ class AnakProvider extends ChangeNotifier {
   }
 
   void clearMessages() {
-    _errorMessage   = null;
+    _errorMessage = null;
     _successMessage = null;
     notifyListeners();
   }

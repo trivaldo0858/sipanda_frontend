@@ -43,8 +43,15 @@ class AuthUser {
   // Profil OrangTua
   final String? namaAyah;
   final String? namaIbu;
-  final String? nikOrangTua;
   final String? alamat;
+
+  // Anak yang digunakan saat login Orang Tua.
+  final String? nikAnak;
+  final String? namaAnak;
+  final String? tglLahirAnak;
+  final String? jenisKelaminAnak;
+  final int? umurBulanAnak;
+  final String? umurFormatAnak;
 
   // Posyandu
   final int? idPosyandu;
@@ -61,8 +68,13 @@ class AuthUser {
     this.namaKader,
     this.namaIbu,
     this.namaAyah,
-    this.nikOrangTua,
     this.alamat,
+    this.nikAnak,
+    this.namaAnak,
+    this.tglLahirAnak,
+    this.jenisKelaminAnak,
+    this.umurBulanAnak,
+    this.umurFormatAnak,
     this.idPosyandu,
     this.namaPosyandu,
   });
@@ -78,26 +90,27 @@ class AuthUser {
     return 'Pengguna';
   }
 
-  /// Parse dari response login Kader/Bidan
+  /// Parse dari response login Kader dan Bidan
   factory AuthUser.fromLoginResponse(Map<String, dynamic> data) {
     final profil = data['profil'] as Map<String, dynamic>?;
-    final role = data['role'] as String;
-
-    // Support dua format:
-    // Kader  → data['posyandu']       (nama_posyandu langsung)
-    // Bidan  → data['posyandu_aktif'] (nama_posyandu)
     final posyandu =
         (data['posyandu_aktif'] ?? data['posyandu']) as Map<String, dynamic>?;
 
     return AuthUser(
       idUser: data['id_user'] as int,
-      role: role,
+      role: data['role'] as String? ?? '',
       token: data['token'] as String?,
       username: data['username'] as String?,
+
+      // Profil Bidan
       nip: profil?['nip'] as String?,
-      namaBidan: profil?['nama_bidan'] as String? ?? profil?['nama'] as String?,
+      namaBidan: profil?['nama_bidan'] as String?,
       noTelp: profil?['no_telp'] as String?,
-      namaKader: role == 'Kader' ? (profil?['nama'] as String?) : null,
+
+      // Profil Kader
+      namaKader: profil?['nama'] as String? ?? profil?['nama_kader'] as String?,
+
+      // Data Posyandu
       idPosyandu: posyandu?['id_posyandu'] as int?,
       namaPosyandu: posyandu?['nama_posyandu'] as String?,
     );
@@ -106,15 +119,26 @@ class AuthUser {
   /// Parse dari response login OrangTua
   factory AuthUser.fromOrangTuaResponse(Map<String, dynamic> data) {
     final profil = data['profil'] as Map<String, dynamic>?;
+    final anakLogin = data['anak_login'] as Map<String, dynamic>?;
+
     return AuthUser(
       idUser: data['id_user'] as int,
       role: 'OrangTua',
       token: data['token'] as String?,
       username: data['username'] as String?,
-      namaIbu: profil?['nama_ibu'] as String?, // ← nama_ibu
-      namaAyah: profil?['nama_ayah'] as String?,
-      nikOrangTua: profil?['nik_orang_tua'] as String?, // ← nik_orang_tua
-      alamat: profil?['alamat'] as String?, // ← alamat
+
+      // Profil Orang Tua
+      namaIbu: profil?['nama_ibu'] as String?,
+      alamat: profil?['alamat'] as String?,
+
+      // Data Anak
+      namaAyah: anakLogin?['nama_ayah'] as String?,
+      nikAnak: anakLogin?['nik_anak'] as String?,
+      namaAnak: anakLogin?['nama_anak'] as String?,
+      tglLahirAnak: anakLogin?['tgl_lahir'] as String?,
+      jenisKelaminAnak: anakLogin?['jenis_kelamin'] as String?,
+      umurBulanAnak: anakLogin?['umur_bulan'] as int?,
+      umurFormatAnak: anakLogin?['umur_format'] as String?,
     );
   }
 }

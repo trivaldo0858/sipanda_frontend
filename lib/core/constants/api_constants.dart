@@ -3,7 +3,7 @@
 class ApiConstants {
   ApiConstants._();
 
-q  static const String baseUrl = 'http://10.0.2.2:8000/api/v1';
+static const String baseUrl = 'http://10.0.2.2:8000/api/v1';
 
   // ── Auth ──────────────────────────────────────────────
   static const String loginKader = '/auth/login/posyandu';
@@ -61,4 +61,18 @@ q  static const String baseUrl = 'http://10.0.2.2:8000/api/v1';
   static const String laporan = '/laporan';
   static String laporanExportPdf(int id) => '/laporan/$id/export-pdf';
   static String laporanExportExcel(int id) => '/laporan/$id/export-excel';
+
+  // ── Chatbot Orang Tua ──────────────────────────────────
+  static const String chatbotBootstrap = '/chatbot/bootstrap';
+  static const String chatbotSend = '/chatbot/send';
+  static const String chatbotMessages = '/chatbot/messages';
+  static const String chatbotSearch = '/chatbot/search';
+  static const String chatbotConsultationRequest =
+      '/chatbot/consultation/request';
+  static const String chatbotConsultationMessage =
+      '/chatbot/consultation/message';
+  static const String chatbotConsultationCancel =
+      '/chatbot/consultation/cancel';
+  static const String chatbotConsultationEnd = '/chatbot/consultation/end';
+  static String chatbotAttachment(int id) => '/chatbot/attachment/$id';
 }

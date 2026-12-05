@@ -14,7 +14,9 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  int _selectedRole = -1;
+  // Orang Tua menjadi role awal karena ini adalah alur login utama aplikasi
+  // mobile pada tahap ini. Role lain tetap tersedia melalui tab.
+  int _selectedRole = 2;
 
   PosyanduItem? _selectedPosyandu;
   final _kaderPassCtrl = TextEditingController();
@@ -30,19 +32,11 @@ class _LoginScreenState extends State<LoginScreen> {
   DateTime? _selectedDate;
   final _ortuFormKey = GlobalKey<FormState>();
 
-  static const Color _primary = Color(0xFF0D6EFD);
+  static const Color _primary = Color(0xFF2563EB);
   static const Color _textDark = Color(0xFF1E293B);
   static const Color _textGrey = Color(0xFF64748B);
   static const Color _inputBg = Color(0xFFF1F5F9);
   static const Color _border = Color(0xFFE2E8F0);
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<AuthProvider>().loadPosyanduList();
-    });
-  }
 
   @override
   void dispose() {
@@ -53,8 +47,13 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _pilihRole(int role) => setState(() => _selectedRole = role);
-  void _kembali() => setState(() => _selectedRole = -1);
+  void _pilihRole(int role) {
+    context.read<AuthProvider>().clearError();
+    setState(() => _selectedRole = role);
+    if (role == 0) {
+      context.read<AuthProvider>().loadPosyanduList();
+    }
+  }
 
   String get _tglFormatted {
     if (_selectedDate == null) return '';
@@ -70,11 +69,11 @@ class _LoginScreenState extends State<LoginScreen> {
         '${_selectedDate!.year}';
   }
 
-  Future<void> _pickDate() async {
+  Future<DateTime?> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime(2022),
-      firstDate: DateTime(2018),
+      initialDate: DateTime.now().subtract(const Duration(days: 365 * 2)),
+      firstDate: DateTime(1900),
       lastDate: DateTime.now(),
       builder: (ctx, child) => Theme(
         data: Theme.of(
@@ -83,7 +82,10 @@ class _LoginScreenState extends State<LoginScreen> {
         child: child!,
       ),
     );
-    if (picked != null) setState(() => _selectedDate = picked);
+    if (picked != null) {
+      setState(() => _selectedDate = picked);
+    }
+    return picked;
   }
 
   Future<void> _loginKader() async {
@@ -98,10 +100,11 @@ class _LoginScreenState extends State<LoginScreen> {
       passwordKader: _kaderPassCtrl.text.trim(),
     );
     if (mounted) {
-      if (ok)
+      if (ok) {
         context.go('/dashboard/kader');
-      else
+      } else {
         _showError(auth.errorMessage ?? 'Login gagal');
+      }
     }
   }
 
@@ -113,29 +116,27 @@ class _LoginScreenState extends State<LoginScreen> {
       password: _bidanPassCtrl.text.trim(),
     );
     if (mounted) {
-      if (ok)
+      if (ok) {
         context.go('/dashboard/bidan');
-      else
+      } else {
         _showError(auth.errorMessage ?? 'Login gagal');
+      }
     }
   }
 
   Future<void> _loginOrtu() async {
     if (!_ortuFormKey.currentState!.validate()) return;
-    if (_selectedDate == null) {
-      _showError('Pilih tanggal lahir anak');
-      return;
-    }
     final auth = context.read<AuthProvider>();
     final ok = await auth.loginOrangTua(
       nikAnak: _ortuNikCtrl.text.trim(),
       tglLahir: _tglFormatted,
     );
     if (mounted) {
-      if (ok)
+      if (ok) {
         context.go('/dashboard/ortu');
-      else
+      } else {
         _showError(auth.errorMessage ?? 'Login gagal');
+      }
     }
   }
 
@@ -154,219 +155,59 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _primary,
+      backgroundColor: const Color(0xFFF8FAFC),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Logo — tanpa ikon +
-                const SizedBox(height: 16),
-                const Text(
-                  'SIPANDA',
-                  style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    letterSpacing: 3,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Sistem Informasi Posyandu Anak Digital',
-                  style: TextStyle(fontSize: 13, color: Colors.white70),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 32),
-                _selectedRole == -1 ? _buildPilihRole() : _buildFormLogin(),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPilihRole() {
-    return _card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Masuk sebagai',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              color: _textDark,
-            ),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Pilih peran Anda untuk melanjutkan',
-            style: TextStyle(fontSize: 13, color: _textGrey),
-          ),
-          const SizedBox(height: 20),
-          _roleButton(
-            0,
-            Icons.people_alt_rounded,
-            'Kader',
-            'Petugas posyandu',
-            const Color(0xFF0D6EFD),
-          ),
-          const SizedBox(height: 10),
-          _roleButton(
-            1,
-            Icons.medical_services_rounded,
-            'Bidan',
-            'Tenaga kesehatan',
-            const Color(0xFF198754),
-          ),
-          const SizedBox(height: 10),
-          _roleButton(
-            2,
-            Icons.family_restroom_rounded,
-            'Orang Tua',
-            'Wali balita',
-            const Color(0xFFE67E22),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _roleButton(
-    int idx,
-    IconData icon,
-    String label,
-    String sub,
-    Color color,
-  ) {
-    return GestureDetector(
-      onTap: () => _pilihRole(idx),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: _border),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: color.withAlpha(25),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 22),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    label,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: _textDark,
+                  const Text(
+                    'Posyandu-In',
+                    style: TextStyle(
+                      fontSize: 40,
+                      fontWeight: FontWeight.w900,
+                      color: _primary,
+                      letterSpacing: -1.5,
                     ),
                   ),
-                  Text(
-                    sub,
-                    style: const TextStyle(fontSize: 12, color: _textGrey),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Sistem Posyandu Kabupaten Indramayu',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: _textGrey,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
+                  const SizedBox(height: 40),
+                  _buildFormLogin(),
                 ],
               ),
             ),
-            Icon(Icons.arrow_forward_ios_rounded, size: 14, color: color),
-          ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildFormLogin() {
-    final roles = [
-      {
-        'icon': Icons.people_alt_rounded,
-        'label': 'Kader',
-        'color': const Color(0xFF0D6EFD),
-      },
-      {
-        'icon': Icons.medical_services_rounded,
-        'label': 'Bidan',
-        'color': const Color(0xFF198754),
-      },
-      {
-        'icon': Icons.family_restroom_rounded,
-        'label': 'Orang Tua',
-        'color': const Color(0xFFE67E22),
-      },
-    ];
-    final role = roles[_selectedRole];
     return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              GestureDetector(
-                onTap: _kembali,
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: _inputBg,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.arrow_back_ios_new_rounded,
-                    size: 16,
-                    color: _textDark,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: (role['color'] as Color).withAlpha(25),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      role['icon'] as IconData,
-                      size: 14,
-                      color: role['color'] as Color,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      role['label'] as String,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: role['color'] as Color,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          _buildRoleTabs(),
           const SizedBox(height: 20),
           Text(
-            'Login ${role['label']}',
+            'Login ${_selectedRole == 0
+                ? 'Posyandu'
+                : _selectedRole == 1
+                ? 'Bidan'
+                : 'Orang Tua'}',
             style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w700,
@@ -387,6 +228,82 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  Widget _buildRoleTabs() {
+    const labels = ['Bidan', 'Posyandu', 'Orang Tua'];
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1F5F9),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        children: [
+          for (var index = 0; index < labels.length; index++)
+            Expanded(
+              child: _roleTab(
+                index: index,
+                label: labels[index],
+                selected:
+                    _selectedRole ==
+                    (index == 0
+                        ? 1
+                        : index == 1
+                        ? 0
+                        : 2),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _roleTab({
+    required int index,
+    required String label,
+    required bool selected,
+  }) {
+    final role = index == 0
+        ? 1
+        : index == 1
+        ? 0
+        : 2;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: InkWell(
+        onTap: () => _pilihRole(role),
+        borderRadius: BorderRadius.circular(20),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          height: 38,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: selected
+                ? const [
+                    BoxShadow(
+                      color: Color(0x140F172A),
+                      blurRadius: 4,
+                      offset: Offset(0, 1),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              color: selected ? _primary : _textGrey,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   String _getSubtitle() {
     return switch (_selectedRole) {
       0 => 'Pilih posyandu dan masukkan password',
@@ -397,7 +314,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Widget _formKader() {
     return Consumer<AuthProvider>(
-      builder: (_, auth, __) => Form(
+      builder: (_, auth, _) => Form(
         key: _kaderFormKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -414,7 +331,7 @@ class _LoginScreenState extends State<LoginScreen> {
             auth.posyanduLoading
                 ? _loadingBox()
                 : DropdownButtonFormField<PosyanduItem>(
-                    value: _selectedPosyandu,
+                    initialValue: _selectedPosyandu,
                     hint: const Text(
                       'Pilih posyandu',
                       style: TextStyle(fontSize: 14, color: _textGrey),
@@ -471,7 +388,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Widget _formBidan() {
     return Consumer<AuthProvider>(
-      builder: (_, auth, __) => Form(
+      builder: (_, auth, _) => Form(
         key: _bidanFormKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -524,7 +441,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Widget _formOrtu() {
     return Consumer<AuthProvider>(
-      builder: (_, auth, __) => Form(
+      builder: (_, auth, _) => Form(
         key: _ortuFormKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -544,12 +461,15 @@ class _LoginScreenState extends State<LoginScreen> {
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               maxLength: 16,
               validator: (v) {
-                if (v == null || v.isEmpty) return 'NIK wajib diisi';
-                if (v.length < 16) return 'NIK harus 16 digit';
+                final value = v?.trim() ?? '';
+                if (value.isEmpty) return 'NIK anak wajib diisi.';
+                if (value.length != 16) {
+                  return 'NIK anak harus terdiri dari 16 digit.';
+                }
                 return null;
               },
               decoration: _inputDeco(
-                hint: 'Masukkan 16 digit NIK anak',
+                hint: 'Masukkan NIK anak',
               ).copyWith(counterText: ''),
             ),
             const SizedBox(height: 14),
@@ -562,35 +482,75 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
             const SizedBox(height: 6),
-            GestureDetector(
-              onTap: _pickDate,
-              child: Container(
-                height: 50,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: _inputBg,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: _border),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.calendar_month_rounded,
-                      size: 18,
-                      color: _textGrey,
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      _tglDisplay,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: _selectedDate == null ? _textGrey : _textDark,
+            FormField<DateTime>(
+              initialValue: _selectedDate,
+              validator: (_) => _selectedDate == null
+                  ? 'Tanggal lahir anak wajib diisi.'
+                  : null,
+              builder: (field) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  InkWell(
+                    onTap: () async {
+                      final picked = await _pickDate();
+                      if (picked != null) field.didChange(picked);
+                    },
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      height: 50,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: field.hasError
+                                ? const Color(0xFFDC3545)
+                                : _border,
+                            width: field.hasError ? 1.5 : 1,
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.calendar_month_rounded,
+                            size: 18,
+                            color: _textGrey,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              _tglDisplay,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: _selectedDate == null
+                                    ? _textGrey
+                                    : _textDark,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  if (field.hasError)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6, left: 4),
+                      child: Text(
+                        field.errorText!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFFDC3545),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
+            if (auth.errorMessage != null) ...[
+              const SizedBox(height: 16),
+              _buildAuthError(auth.errorMessage!),
+            ],
             const SizedBox(height: 24),
             _submitButton('Masuk', auth.isLoading, _loginOrtu),
           ],
@@ -602,10 +562,18 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _card({required Widget child}) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 36),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(32),
+        border: Border.all(color: const Color(0xFFF1F5F9)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0F64748B),
+            blurRadius: 24,
+            offset: Offset(0, 10),
+          ),
+        ],
       ),
       child: child,
     );
@@ -615,25 +583,42 @@ class _LoginScreenState extends State<LoginScreen> {
     return InputDecoration(
       hintText: hint,
       hintStyle: const TextStyle(fontSize: 14, color: _textGrey),
-      filled: true,
-      fillColor: _inputBg,
+      filled: false,
       suffixIcon: suffix,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: _border),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+      border: const UnderlineInputBorder(
+        borderSide: BorderSide(color: _border),
       ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: _border),
+      enabledBorder: const UnderlineInputBorder(
+        borderSide: BorderSide(color: _border),
       ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: _primary, width: 1.5),
+      focusedBorder: const UnderlineInputBorder(
+        borderSide: BorderSide(color: _primary, width: 2),
       ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFDC3545)),
+      errorBorder: const UnderlineInputBorder(
+        borderSide: BorderSide(color: Color(0xFFDC3545)),
+      ),
+      focusedErrorBorder: const UnderlineInputBorder(
+        borderSide: BorderSide(color: Color(0xFFDC3545), width: 2),
+      ),
+    );
+  }
+
+  Widget _buildAuthError(String message) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFEF2F2),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        message,
+        style: const TextStyle(
+          fontSize: 13,
+          color: Color(0xFFB91C1C),
+          height: 1.3,
+        ),
       ),
     );
   }
@@ -670,13 +655,16 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _submitButton(String label, bool loading, VoidCallback onTap) {
     return SizedBox(
       width: double.infinity,
-      height: 50,
+      height: 56,
       child: ElevatedButton(
         onPressed: loading ? null : onTap,
         style: ElevatedButton.styleFrom(
           backgroundColor: _primary,
+          foregroundColor: Colors.white,
+          elevation: 6,
+          shadowColor: const Color(0x332563EB),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
           ),
         ),
         child: loading

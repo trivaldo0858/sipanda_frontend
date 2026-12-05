@@ -37,7 +37,6 @@ class AnakService {
   // ── TAMBAH ANAK (KF-004) ──────────────────────────────
   Future<AnakModel> tambahAnak({
     required String nikAnak,
-    required String nikOrangTua,
     required String namaAnak,
     required String namaIbu,
     required String tglLahir,
@@ -51,7 +50,6 @@ class AnakService {
         ApiConstants.anak,
         data: {
           'nik_anak':      nikAnak,
-          'nik_orang_tua': nikOrangTua,
           'nama_anak':     namaAnak,
           'nama_ibu':      namaIbu,
           'tgl_lahir':     tglLahir,
@@ -75,7 +73,6 @@ class AnakService {
     required String tglLahir,
     required String jenisKelamin,
     required String namaAyah,
-    required String nikOrangTua,
   }) async {
     try {
       final res = await _dio.put(
@@ -86,7 +83,6 @@ class AnakService {
           'tgl_lahir':     tglLahir,
           'jenis_kelamin': jenisKelamin,
           'nama_ayah':     namaAyah,
-          'nik_orang_tua': nikOrangTua,
         },
       );
       return AnakModel.fromJson(res.data['data'] as Map<String, dynamic>);

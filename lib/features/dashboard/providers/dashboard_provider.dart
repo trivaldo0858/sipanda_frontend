@@ -7,7 +7,10 @@ import '../services/dashboard_service.dart';
 enum DashboardStatus { initial, loading, loaded, error }
 
 class DashboardProvider extends ChangeNotifier {
-  final DashboardService _service = DashboardService();
+  final DashboardService _service;
+
+  DashboardProvider({DashboardService? service})
+      : _service = service ?? DashboardService();
 
   DashboardStatus _status = DashboardStatus.initial;
   String?         _errorMessage;

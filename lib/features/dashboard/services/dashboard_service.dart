@@ -7,7 +7,9 @@ import '../../../core/constants/api_constants.dart';
 import '../models/dashboard_model.dart';
 
 class DashboardService {
-  final Dio _dio = ApiClient.instance.dio;
+  final Dio _dio;
+
+  DashboardService({Dio? dio}) : _dio = dio ?? ApiClient.instance.dio;
 
   Future<DashboardKader> getDashboardKader() async {
     try {

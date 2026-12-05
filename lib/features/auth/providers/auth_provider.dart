@@ -7,7 +7,9 @@ import '../services/auth_service.dart';
 enum AuthStatus { initial, loading, authenticated, unauthenticated, error }
 
 class AuthProvider extends ChangeNotifier {
-  final AuthService _service = AuthService();
+  final AuthService _service;
+
+  AuthProvider({AuthService? service}) : _service = service ?? AuthService();
 
   AuthStatus _status = AuthStatus.initial;
   AuthUser? _user;
@@ -32,7 +34,9 @@ class AuthProvider extends ChangeNotifier {
       // Load user lengkap dari SharedPreferences
       final savedUser = await _service.loadUserFromSession();
       _user = savedUser;
-      _status = AuthStatus.authenticated;
+      _status = savedUser == null
+          ? AuthStatus.unauthenticated
+          : AuthStatus.authenticated;
     } else {
       _status = AuthStatus.unauthenticated;
     }
