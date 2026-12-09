@@ -29,6 +29,7 @@ class ChatbotProvider extends ChangeNotifier {
   bool _isSearching = false;
   List<ChatMessage> _searchResults = [];
   Timer? _pollTimer;
+  bool _freshStart = true;
 
   ChatbotStatus get status => _status;
   String? get errorMessage => _errorMessage;
@@ -37,6 +38,7 @@ class ChatbotProvider extends ChangeNotifier {
   List<String> get quickQuestions => List.unmodifiable(_quickQuestions);
   ChatContact get contact => _contact;
   String? get childName => _childName;
+  bool get freshStart => _freshStart;
   String? get motherName => _parentInfo.motherName;
   String? get fatherName => _parentInfo.fatherName;
   String get greeting {
@@ -152,6 +154,8 @@ class ChatbotProvider extends ChangeNotifier {
         if (result.message != null) _appendMessage(result.message!);
         if (result.contact != null) _contact = result.contact!;
       }
+      _freshStart = false;
+      notifyListeners();
       return true;
     } catch (error) {
       _messages = _messages
@@ -252,6 +256,18 @@ class ChatbotProvider extends ChangeNotifier {
     }
   }
 
+  // ── GET Riwayat Pesan Konsultasi untuk Bidan ────────────
+  Future<void> loadConsultationMessages() async {
+    try {
+      final list = await _service.getConsultationMessages();
+      _messages.insertAll(0, list);
+      _lastId = _largestMessageId(_messages);
+      notifyListeners();
+    } catch (error) {
+      _errorMessage = _messageFrom(error);
+    }
+  }
+
   void clearError() {
     _errorMessage = null;
     notifyListeners();
@@ -259,6 +275,16 @@ class ChatbotProvider extends ChangeNotifier {
 
   void showError(String message) {
     _errorMessage = message;
+    notifyListeners();
+  }
+
+  void resetFreshStart() {
+    _freshStart = true;
+    notifyListeners();
+  }
+
+  void markFreshStartComplete() {
+    _freshStart = false;
     notifyListeners();
   }
 

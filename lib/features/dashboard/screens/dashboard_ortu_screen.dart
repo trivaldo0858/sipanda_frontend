@@ -1,4 +1,4 @@
-﻿// lib/features/dashboard/screens/dashboard_ortu_screen.dart
+// lib/features/dashboard/screens/dashboard_ortu_screen.dart
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -138,6 +138,7 @@ class _DashboardOrtuScreenState extends State<DashboardOrtuScreen> {
       ),
     );
   }
+
   Widget _buildBerandaTab() {
     return Consumer<DashboardProvider>(
       builder: (context, provider, _) {
@@ -224,11 +225,7 @@ class _DashboardOrtuScreenState extends State<DashboardOrtuScreen> {
     );
   }
 
-  Widget _buildWelcomeHeading(InfoAnak? anak) {
-    final namaAnak = anak == null
-        ? 'Data anak belum tersedia'
-        : _capitalizeNamaAnak(anak.namaAnak);
-
+  Widget _buildWelcomeHeading(_) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
@@ -237,26 +234,16 @@ class _DashboardOrtuScreenState extends State<DashboardOrtuScreen> {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFE8EEF8)),
       ),
-      child: Column(
+      child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Selamat Datang, Bunda!',
             style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w800,
               color: _textDark,
               letterSpacing: -0.6,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            anak == null ? namaAnak : '$namaAnak · ${anak.umurFormat}',
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w500,
-              color: Color(0xFF334B73),
-              height: 1.5,
             ),
           ),
         ],
@@ -291,13 +278,6 @@ class _DashboardOrtuScreenState extends State<DashboardOrtuScreen> {
     );
   }
 
-  String _getInisial(String? nama) {
-    if (nama == null || nama.isEmpty) return 'O';
-    final words = nama.trim().split(' ');
-    if (words.length >= 2) return '${words[0][0]}${words[1][0]}'.toUpperCase();
-    return nama.substring(0, nama.length >= 2 ? 2 : 1).toUpperCase();
-  }
-
   String _getInisialAnak(String? nama) {
     final namaBersih = nama?.trim() ?? '';
     if (namaBersih.isEmpty) return 'A';
@@ -321,50 +301,35 @@ class _DashboardOrtuScreenState extends State<DashboardOrtuScreen> {
     BuildContext context,
     AuthProvider auth,
   ) async {
-    final nama = auth.user?.namaIbu ?? 'Orang Tua';
     final confirm = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Row(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
+            const Text(
+              'Posyandu-In',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
                 color: _primary,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Center(
-                child: Text(
-                  _getInisial(nama),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                  ),
-                ),
+                letterSpacing: -0.4,
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Orang Tua',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                  ),
-                  Text(
-                    nama,
-                    style: const TextStyle(fontSize: 13, color: _textGrey),
-                  ),
-                ],
+            const SizedBox(height: 4),
+            const Text(
+              'Yakin ingin keluar dari akun?',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: _textDark,
               ),
             ),
           ],
         ),
-        content: const Text('Yakin ingin keluar dari akun?'),
+        content: const SizedBox.shrink(),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -533,7 +498,7 @@ class _DashboardOrtuScreenState extends State<DashboardOrtuScreen> {
           Align(
             alignment: Alignment.centerRight,
             child: ElevatedButton.icon(
-              onPressed: () => context.push('/anak/${anak.nikAnak}'),
+              onPressed: () => setState(() => _currentIndex = 2),
               style: ElevatedButton.styleFrom(
                 backgroundColor: _primaryDark,
                 shape: RoundedRectangleBorder(
@@ -1646,11 +1611,15 @@ class _DashboardOrtuScreenState extends State<DashboardOrtuScreen> {
   // ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
   // PROFIL TAB
   // ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
-  void _ensureProfileDetailLoaded(String nikAnak, AnakProvider? provider) {
-    if (provider == null ||
-        provider.isLoading ||
-        provider.selectedAnak?.nikAnak == nikAnak ||
-        _profileDetailRequestedNik == nikAnak) {
+  void _ensureProfileDetailLoaded(String nikAnak, AnakProvider provider) {
+    if (provider.isLoading ||
+        provider.selectedAnak?.nikAnak == nikAnak) {
+      return;
+    }
+    // Izinkan retry jika percobaan sebelumnya gagal (status error).
+    // Jangan kunci permanen saat request detail anak gagal.
+    if (_profileDetailRequestedNik == nikAnak &&
+        provider.status != AnakStatus.error) {
       return;
     }
 
@@ -1686,8 +1655,34 @@ class _DashboardOrtuScreenState extends State<DashboardOrtuScreen> {
                     final confirm = await showDialog<bool>(
                       context: context,
                       builder: (_) => AlertDialog(
-                        title: const Text('Konfirmasi Logout'),
-                        content: const Text('Yakin ingin keluar?'),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        title: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              'Posyandu-In',
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w900,
+                                color: _primary,
+                                letterSpacing: -0.4,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Yakin ingin keluar dari akun?',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: _textDark,
+                              ),
+                            ),
+                          ],
+                        ),
+                        content: const SizedBox.shrink(),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(context, false),
@@ -1732,36 +1727,47 @@ class _DashboardOrtuScreenState extends State<DashboardOrtuScreen> {
           );
         }
 
-        final anak = listAnak.first;
-        final anakProvider = context.watch<AnakProvider?>();
-        _ensureProfileDetailLoaded(anak.nikAnak, anakProvider);
-        final detailAnak = anakProvider?.selectedAnak?.nikAnak == anak.nikAnak
-            ? anakProvider!.selectedAnak
-            : null;
-        final bool isLakiLaki =
-            (detailAnak?.jenisKelamin ?? anak.jenisKelamin)
-                .toLowerCase()
-                .contains('laki') ||
-            (detailAnak?.jenisKelamin ?? anak.jenisKelamin).toLowerCase() ==
-                'l';
-        final namaAnak = detailAnak?.namaAnak ?? anak.namaAnak;
-        final tglLahir = detailAnak?.tglLahir ?? anak.tglLahir;
-        final namaIbu = detailAnak?.namaIbu?.trim() ?? '';
-        final namaAyah = detailAnak?.namaAyah.trim() ?? '';
-        final alamatPosyandu = detailAnak?.alamatPosyandu?.trim() ?? '';
+        return Consumer<AnakProvider>(
+          builder: (context, anakProvider, _) {
+            final anak = listAnak.first;
+            _ensureProfileDetailLoaded(anak.nikAnak, anakProvider);
+            final detailAnak = anakProvider.selectedAnak?.nikAnak == anak.nikAnak
+                ? anakProvider.selectedAnak
+                : null;
+            final bool isLakiLaki =
+                (detailAnak?.jenisKelamin ?? anak.jenisKelamin)
+                    .toLowerCase()
+                    .contains('laki') ||
+                (detailAnak?.jenisKelamin ?? anak.jenisKelamin).toLowerCase() ==
+                    'l';
+            final namaAnak = detailAnak?.namaAnak ?? anak.namaAnak;
+            final tglLahir = detailAnak?.tglLahir ?? anak.tglLahir;
+            final namaIbu = detailAnak?.namaIbu?.trim() ?? '';
+            final namaAyah = detailAnak?.namaAyah.trim() ?? '';
+            final alamatPosyandu = detailAnak?.alamatPosyandu?.trim() ?? '';
 
-        return Scaffold(
+            return Scaffold(
           backgroundColor: const Color(0xFFF8FAFC),
-          appBar: AppBar(
-            backgroundColor: Colors.white,
-            elevation: 0,
-            automaticallyImplyLeading: false,
-            title: const Text(
-              'Profil Anak',
-              style: TextStyle(
-                color: _primary,
-                fontWeight: FontWeight.bold,
-                fontSize: 18,
+          appBar: PreferredSize(
+            preferredSize: const Size.fromHeight(80),
+            child: Container(
+              color: _cardWhite,
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: const Text(
+                      'Posyandu-In',
+                      softWrap: false,
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        color: _primary,
+                        letterSpacing: -0.4,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -1799,16 +1805,25 @@ class _DashboardOrtuScreenState extends State<DashboardOrtuScreen> {
                         child: CircleAvatar(
                           radius: 55,
                           backgroundColor: const Color(0xFFE2E8F0),
-                          child: Icon(
-                            isLakiLaki ? Icons.face : Icons.face_3,
-                            size: 55,
-                            color: const Color(0xFF94A3B8),
-                          ),
+                          backgroundImage:
+                              anak.fotoUrl != null && anak.fotoUrl!.isNotEmpty
+                              ? NetworkImage(anak.fotoUrl!)
+                              : null,
+                          child: (anak.fotoUrl == null || anak.fotoUrl!.isEmpty)
+                              ? Text(
+                                  _getInisialAnak(anak.namaAnak),
+                                  style: const TextStyle(
+                                    color: Color(0xFF94A3B8),
+                                    fontSize: 55,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                )
+                              : null,
                         ),
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        namaAnak,
+                        _capitalizeNamaAnak(namaAnak),
                         style: const TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
@@ -1893,13 +1908,13 @@ class _DashboardOrtuScreenState extends State<DashboardOrtuScreen> {
                 _buildProfilTile(
                   icon: Icons.face_3_outlined,
                   title: 'NAMA IBU',
-                  value: namaIbu.isNotEmpty ? namaIbu : '-',
+                  value: namaIbu.isNotEmpty ? _capitalizeNamaAnak(namaIbu) : '-',
                 ),
                 const SizedBox(height: 12),
                 _buildProfilTile(
                   icon: Icons.face_outlined,
                   title: 'NAMA AYAH',
-                  value: namaAyah.isNotEmpty ? namaAyah : '-',
+                  value: namaAyah.isNotEmpty ? _capitalizeNamaAnak(namaAyah) : '-',
                 ),
                 const SizedBox(height: 12),
                 _buildProfilTile(
@@ -1918,10 +1933,34 @@ class _DashboardOrtuScreenState extends State<DashboardOrtuScreen> {
                       final confirm = await showDialog<bool>(
                         context: context,
                         builder: (_) => AlertDialog(
-                          title: const Text('Konfirmasi Logout'),
-                          content: const Text(
-                            'Yakin ingin keluar dari akun SIPANDA?',
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
                           ),
+                          title: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text(
+                                'Posyandu-In',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w900,
+                                  color: _primary,
+                                  letterSpacing: -0.4,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              const Text(
+                                'Yakin ingin keluar dari akun?',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: _textDark,
+                                ),
+                              ),
+                            ],
+                          ),
+                          content: const SizedBox.shrink(),
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.pop(context, false),
@@ -1970,6 +2009,7 @@ class _DashboardOrtuScreenState extends State<DashboardOrtuScreen> {
             ),
           ),
         );
+          });
       },
     );
   }
@@ -2317,7 +2357,7 @@ class _HistoryTabContentState extends State<_HistoryTabContent> {
                 ),
               )
             : SizedBox(
-                height: 110,
+                height: 120,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: _imunisasiList.length,

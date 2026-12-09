@@ -1,5 +1,4 @@
 // lib/features/dashboard/screens/dashboard_bidan_screen.dart
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +7,7 @@ import '../models/dashboard_model.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../anak/screens/data_anak_screen.dart';
 import '../../jadwal/screens/jadwal_screen.dart';
+import '../../chatbot/providers/chatbot_provider.dart';
 
 class DashboardBidanScreen extends StatefulWidget {
   const DashboardBidanScreen({super.key});
@@ -102,6 +102,7 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
           children: [
             _buildBerandaTab(),
             _buildDataBalitaTab(),
+            _buildKonsultasiTab(),
             _buildJadwalTab(),
             _buildProfilTab(),
           ],
@@ -127,6 +128,7 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home_rounded), label: 'Beranda'),
           BottomNavigationBarItem(icon: Icon(Icons.child_care_outlined), activeIcon: Icon(Icons.child_care_rounded), label: 'Data Balita'),
+          BottomNavigationBarItem(icon: Icon(Icons.message_outlined), activeIcon: Icon(Icons.message_rounded), label: 'Konsultasi'),
           BottomNavigationBarItem(icon: Icon(Icons.calendar_month_outlined), activeIcon: Icon(Icons.calendar_month_rounded), label: 'Jadwal'),
           BottomNavigationBarItem(icon: Icon(Icons.person_outline_rounded), activeIcon: Icon(Icons.person_rounded), label: 'Profil'),
         ],
@@ -155,7 +157,7 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
                     const SizedBox(height: 16),
                     ElevatedButton(onPressed: provider.loadBidan, child: const Text('Coba Lagi')),
                   ],
-                )))
+                ))
               else
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -252,7 +254,7 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
                   style: const TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w500)),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -262,6 +264,9 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
       _MenuData(icon: Icons.vaccines_outlined, label: 'Input\nImunisasi',
           color: const Color(0xFF6F42C1), bgColor: const Color(0xFFF0EBFF),
           onTap: () => context.push('/imunisasi/catat')),
+      _MenuData(icon: Icons.medical_services_outlined, label: 'Daftar\nImunisasi',
+          color: const Color(0xFF6F42C1), bgColor: const Color(0xFFF0EBFF),
+          onTap: () => context.push('/imunisasi/daftar')),
       _MenuData(icon: Icons.bar_chart_rounded, label: 'Laporan\nBulanan',
           color: _primary, bgColor: const Color(0xFFEAF2FF),
           onTap: () => context.push('/laporan')),
@@ -370,6 +375,144 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
 
   Widget _buildJadwalTab() => const JadwalScreen();
 
+  // ── Tab Konsultasi ────────────────────────────────
+  Widget _buildKonsultasiTab() => Consumer<ChatbotProvider>(
+    builder: (context, provider, _) {
+      // Ambil list konsultasi dari ChatbotProvider
+      final konsultasiList = provider.messages.where((m) => m.sender == 'orang_tua').toList();
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Konsultasi Masuk',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: _textDark)),
+            const SizedBox(height: 16),
+            if (konsultasiList.isEmpty)
+              const Text('Tidak ada konsultasi masuk',
+                  style: TextStyle(color: _textGrey, fontSize: 16))
+            else
+              ...konsultasiList.map((konsultasi) => _buildKonsultasiItem(konsultasi)),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: () {
+                // Refresh consultations
+                context.read<ChatbotProvider>().loadConsultationMessages();
+                setState(() {});
+              },
+              child: const Text('Refresh'),
+            ),
+          ],
+        ),
+      },
+    ),
+  );
+
+  Widget _buildKonsultasiItem(dynamic konsultasi) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: ListTile(
+        title: Text(konsultasi['namaOrangTua'] ?? 'Tanpa Nama'),
+        subtitle: Text('${konsultasi['jenisKelamin']} • ${konsultasi['tglRequest']}'),
+        trailing: _buildStatusChip(konsultasi['status']),
+        onTap: () => _openKonfirmasiDialog(context, konsultasi),
+      ),
+    );
+  }
+
+  Widget _buildStatusChip(String status) {
+    final colorMap = {
+      'menunggu': Colors.orange,
+      'terima': Colors.green,
+      'tolak': Colors.red,
+      'selesai': Colors.blue,
+    };
+    final color = colorMap[status] ?? Colors.grey;
+    // Fixed: removed const because color is dynamic
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
+      child: Text(status, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w500)),
+    );
+  }
+
+  void _openKonfirmasiDialog(BuildContext context, dynamic konsultasi) {
+    final statusLabel = konsultasi['status'];
+    final statusColor = {
+      'menunggu': Colors.orange,
+      'terima': Colors.green,
+      'tolak': Colors.red,
+      'selesai': Colors.blue,
+    }[statusLabel] ?? Colors.grey;
+
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text('Konsultasi: $statusLabel'),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Orang Tua: ${konsultasi['namaOrangTua'] ?? 'Tanpa Nama'}'),
+              Text('Waktu: ${konsultasi['tglRequest']}'),
+              const SizedBox(height: 8),
+              if (statusLabel == 'menunggu') ...[
+                const Text('Pilih tindakan:', style: TextStyle(fontWeight: FontWeight.w500)),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () {
+                          // TODO: Implement terima konsultasi
+                          setState(() => konsultasi['status'] = 'terima');
+                        },
+                        child: const Text('Terima'),
+                        style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () {
+                          // TODO: Implement tolak konsultasi
+                          setState(() => konsultasi['status'] = 'tolak');
+                        },
+                        child: const Text('Tolak'),
+                        style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                      ),
+                    ),
+                  ],
+                ),
+              ] else if (statusLabel == 'terima') ...[
+                const Text('Pilih tindakan:', style: TextStyle(fontWeight: FontWeight.w500)),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () {
+                          // TODO: Implement selesaikan konsultasi
+                          setState(() => konsultasi['status'] = 'selesai');
+                        },
+                        child: const Text('Selesai'),
+                        style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
+        ],
+      ),
+    );
+  }
+
+  // ── Sisa tab ──────────────────────────────────────
   Widget _buildProfilTab() => Scaffold(
     backgroundColor: _background,
     appBar: AppBar(title: const Text('Profil'), automaticallyImplyLeading: false),
@@ -392,8 +535,9 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
                 Text(nama, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _textDark)),
                 const SizedBox(height: 4),
                 const Text('Bidan', style: TextStyle(fontSize: 13, color: _textGrey)),
-              ]);
-            }),
+              ]),
+            }, // close builder block
+          ), // close Consumer
             const SizedBox(height: 32),
             SizedBox(
               width: double.infinity, height: 52,
@@ -432,8 +576,7 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
         ),
       ),
     ),
-  );
-}
+} // close _DashboardBilanScreenState class
 
 class _MenuData {
   final IconData icon;

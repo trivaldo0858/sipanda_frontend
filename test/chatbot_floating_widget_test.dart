@@ -28,6 +28,35 @@ class _FakeChatbotService extends ChatbotService {
   Future<ChatbotParentInfo?> currentChildParentInfo() async => parentInfo;
 }
 
+class _FakeChatbotServiceWithConsultation extends ChatbotService {
+  _FakeChatbotServiceWithConsultation() : super(dio: Dio());
+
+  @override
+  Future<ChatbotBootstrap> bootstrap() async => ChatbotBootstrap(
+    messages: const [],
+    contact: const ChatContact(),
+    quickQuestions: const [],
+  );
+
+  @override
+  Future<ChatbotPollResult> poll({required int after}) async =>
+      ChatbotPollResult(messages: const [], hasUnread: false);
+
+  @override
+  Future<ChatContact> requestConsultation() async {
+    return ChatContact(
+      visible: true,
+      active: false,
+      nextSchedule: null,
+      hasActiveConsultation: true,
+      activeStatus: 'menunggu',
+    );
+  }
+
+  @override
+  Future<void> cancelConsultation() async {}
+}
+
 void main() {
   test('sapaan chatbot memiliki fallback nama orang tua', () async {
     SharedPreferences.setMockInitialValues({});
@@ -57,6 +86,49 @@ void main() {
     await fallbackProvider.load();
     expect(fallbackProvider.greeting, 'Halo, Ayah/Bunda!');
     fallbackProvider.dispose();
+  });
+
+  test('fresh start state diatur saat widget dibuka kembali', () async {
+    SharedPreferences.setMockInitialValues({});
+    final provider = ChatbotProvider(service: _FakeChatbotService());
+
+    // freshStart harus true setelah load
+    await provider.load();
+    expect(provider.freshStart, isTrue);
+
+    // markFreshStartComplete harus mengubah freshStart menjadi false
+    provider.markFreshStartComplete();
+    expect(provider.freshStart, isFalse);
+
+    // resetFreshStart harus mengembalikan freshStart menjadi true
+    provider.resetFreshStart();
+    expect(provider.freshStart, isTrue);
+
+    provider.dispose();
+  });
+
+  test('konsultasi bidan dapat diminta dan dibatalkan', () async {
+    SharedPreferences.setMockInitialValues({});
+
+    // Fake service yang mensimulasi status konsultasi dari backend
+    final fakeService = _FakeChatbotServiceWithConsultation();
+    final provider = ChatbotProvider(service: fakeService);
+
+    await provider.load();
+    expect(provider.contact.hasActiveConsultation, isFalse);
+    expect(provider.contact.activeStatus, isNull);
+
+    // Request konsultasi
+    await provider.requestConsultation();
+    expect(provider.contact.hasActiveConsultation, isTrue);
+    expect(provider.contact.activeStatus, 'menunggu');
+
+    // Batalkan konsultasi
+    await provider.cancelConsultation();
+    expect(provider.contact.hasActiveConsultation, isFalse);
+    expect(provider.contact.activeStatus, isNull);
+
+    provider.dispose();
   });
 
   testWidgets('floating chatbot dapat dibuka dan ditutup', (

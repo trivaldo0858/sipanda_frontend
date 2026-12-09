@@ -15,6 +15,7 @@ import '../features/anak/screens/detail_anak_screen.dart';
 import '../features/anak/models/anak_model.dart';
 import '../features/pemeriksaan/screens/pilih_anak_pemeriksaan_screen.dart';
 import '../features/imunisasi/screens/catat_imunisasi_screen.dart';
+import '../features/imunisasi/screens/daftar_imunisasi_screen.dart';
 import '../features/jadwal/screens/jadwal_screen.dart';
 import '../features/notifikasi/screens/notifikasi_screen.dart';
 import '../features/kms/screens/kms_screen.dart';
@@ -115,6 +116,11 @@ class AppRouter {
             final nikAnak = state.uri.queryParameters['nik_anak'] ?? '';
             return CatatImunisasiScreen(nikAnak: nikAnak);
           },
+        ),
+        GoRoute(
+          path: '/imunisasi/daftar',
+          name: 'imunisasi-daftar',
+          builder: (context, state) => const DaftarImunisasiScreen(),
         ),
         GoRoute(
           path: '/jadwal',

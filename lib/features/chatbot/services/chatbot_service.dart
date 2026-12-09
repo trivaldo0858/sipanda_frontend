@@ -131,6 +131,21 @@ class ChatbotService {
       throw ApiException.fromDio(error);
     }
   }
+
+  // ── GET Riwayat Pesan Konsultasi untuk Bidan ────────────
+  Future<List<ChatMessage>> getConsultationMessages() async {
+    try {
+      final response = await _dio.get(ApiConstants.chatbotMessages);
+      final messages = _asMap(response.data)['messages'];
+      if (messages is! List) return [];
+      return messages
+          .map((item) => ChatMessage.fromJson(_asMap(item)))
+          .toList()
+        ..sort((a, b) => b.id.compareTo(a.id));
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
+  }
 }
 
 Map<String, dynamic> _asMap(dynamic value) {

@@ -237,7 +237,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   }
 
   Widget _buildMessages(ChatbotProvider provider) {
-    if (provider.messages.isEmpty) {
+    if (provider.messages.isEmpty || provider.freshStart) {
       return SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
         child: Column(
@@ -263,6 +263,8 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
             _buildQuickQuestions(provider),
             const SizedBox(height: 18),
             _buildHistoryPreview(provider),
+            const SizedBox(height: 18),
+            _buildConsultationSection(provider),
           ],
         ),
       );
@@ -413,6 +415,154 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     );
   }
 
+  Widget _buildConsultationSection(ChatbotProvider provider) {
+    final status = provider.contact.activeStatus;
+    final waiting = status == 'menunggu';
+    final serving = status == 'sedang_dilayani';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFF),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE3EBFF)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.support_agent_rounded,
+                color: Color(0xFF155DFC),
+                size: 20,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Konsultasi Bidan',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: _textDark,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _consultationStatusText(provider),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: _textGrey,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (serving) ...[
+            _buildConsultationActionButton(
+              onPressed: () => _confirmEnd(context, provider),
+              label: 'Selesai Konsultasi',
+              icon: Icons.call_end_rounded,
+              color: const Color(0xFFB42318),
+            ),
+          ] else if (waiting) ...[
+            _buildConsultationActionButton(
+              onPressed: () => provider.cancelConsultation(),
+              label: 'Batalkan Konsultasi',
+              icon: Icons.cancel_rounded,
+              color: const Color(0xFFB42318),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Permintaan konsultasi akan dibatalkan otomatis setelah 15 menit jika belum diterima Bidan.',
+              style: TextStyle(fontSize: 11, color: _textGrey, height: 1.3),
+            ),
+          ] else ...[
+            if (provider.contact.active) ...[
+              _buildConsultationActionButton(
+                onPressed: () => provider.requestConsultation(),
+                label: 'Hubungi Bidan',
+                icon: Icons.support_agent_rounded,
+                color: const Color(0xFF155DFC),
+              ),
+            ] else ...[
+              _buildConsultationActionButton(
+                onPressed: () => provider.requestConsultation(),
+                label: 'Hubungi Bidan',
+                icon: Icons.support_agent_rounded,
+                color: const Color(0xFF155DFC),
+              ),
+              const SizedBox(height: 8),
+              if (provider.contact.nextSchedule != null) ...[
+                Text(
+                  'Jadwal pelayanan berikutnya: ${provider.contact.nextSchedule}',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: _textGrey,
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _consultationStatusText(ChatbotProvider provider) {
+    final status = provider.contact.activeStatus;
+    if (status == 'sedang_dilayani') {
+      return 'Sedang dalam sesi Live Chat dengan Bidan.';
+    }
+    if (status == 'menunggu') {
+      return 'Permintaan konsultasi sedang menunggu diterima Bidan.';
+    }
+    if (provider.contact.active) {
+      return 'Layanan konsultasi Bidan tersedia.';
+    }
+    return 'Layanan konsultasi Bidan sedang tidak tersedia.';
+  }
+
+  Widget _buildConsultationActionButton({
+    required VoidCallback onPressed,
+    required String label,
+    required IconData icon,
+    required Color color,
+  }) {
+    return SizedBox(
+      width: double.infinity,
+      height: 48,
+      child: ElevatedButton.icon(
+        onPressed: onPressed,
+        icon: Icon(icon, color: Colors.white, size: 18),
+        label: Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
+          ),
+        ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: color,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          elevation: 0,
+        ),
+      ),
+    );
+  }
+
   Widget _buildConsultationBanner(
     BuildContext context,
     ChatbotProvider provider,
@@ -523,15 +673,22 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
 
   Widget _buildComposer(BuildContext context, ChatbotProvider provider) {
     final serving = provider.contact.activeStatus == 'sedang_dilayani';
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     return SafeArea(
       top: false,
+      bottom: false,
       child: DecoratedBox(
         decoration: const BoxDecoration(
           color: Colors.white,
           border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+          padding: EdgeInsets.fromLTRB(
+            10,
+            8,
+            10,
+            10 + bottomInset.clamp(0.0, 24.0),
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -769,6 +926,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
         messages: messages,
         onSelect: (message) {
           Navigator.pop(context);
+          context.read<ChatbotProvider>().markFreshStartComplete();
           _scrollToMessage(message.id);
         },
       ),

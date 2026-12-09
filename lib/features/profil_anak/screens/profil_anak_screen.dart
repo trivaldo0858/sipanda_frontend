@@ -17,8 +17,13 @@ class ProfilAnakScreen extends StatelessWidget {
     final String nik = dataAnakAsli['nik'] ?? '-';
     final String jenisKelamin = dataAnakAsli['jenis_kelamin'] ?? 'Laki-laki';
     final String tanggalLahir = dataAnakAsli['tanggal_lahir'] ?? '-';
-    final String namaIbu = dataAnakAsli['nama_ibu'] ?? '-';
-    final String namaAyah = dataAnakAsli['nama_ayah'] ?? '-';
+    final orangTua = dataAnakAsli['orang_tua'] as Map<String, dynamic>?;
+    final String namaIbu = _capitalizeTitle(
+      dataAnakAsli['nama_ibu'] ?? orangTua?['nama_ibu'] ?? '-',
+    );
+    final String namaAyah = _capitalizeTitle(
+      dataAnakAsli['nama_ayah'] ?? orangTua?['nama_ayah'] ?? '-',
+    );
     final String alamat = dataAnakAsli['alamat'] ?? '-';
     final String? fotoUrl = dataAnakAsli['foto_url'];
 
@@ -30,7 +35,19 @@ class ProfilAnakScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        leading: const BackButton(color: Color(0xFF006699)),
+        leading: const Padding(
+          padding: EdgeInsets.only(left: 4),
+          child: Text(
+            'Posyandu-In',
+            softWrap: false,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              color: Color(0xFF155DFC),
+              letterSpacing: -0.4,
+            ),
+          ),
+        ),
         title: const Text(
           'Profil Anak',
           style: TextStyle(
@@ -312,5 +329,17 @@ class ProfilAnakScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  // Format nama orang tua menjadi Title Case hanya pada tampilan.
+  // Contoh: "agung" -> "Agung", "aldo" -> "Aldo". Data di database tidak berubah.
+  static String _capitalizeTitle(String nama) {
+    final kata = nama.trim().split(RegExp(r'\s+')).where((item) => item.isNotEmpty);
+    return kata
+        .map((item) {
+          if (item.isEmpty) return item;
+          return '${item[0].toUpperCase()}${item.substring(1).toLowerCase()}';
+        })
+        .join(' ');
   }
 }
