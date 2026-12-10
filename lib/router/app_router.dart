@@ -6,7 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../features/auth/providers/auth_provider.dart';
 import '../features/auth/screens/login_screen.dart';
-import '../features/dashboard/screens/dashboard_kader_screen.dart';
+import '../features/dashboard/screens/dashboard_posyandu_screen.dart';
 import '../features/dashboard/screens/dashboard_bidan_screen.dart';
 import '../features/dashboard/screens/dashboard_ortu_screen.dart';
 import '../features/anak/screens/data_anak_screen.dart';
@@ -42,7 +42,7 @@ class AppRouter {
         if (!isLoggedIn && !isLoginPage) return '/login';
         if (isLoggedIn && isLoginPage) {
           return switch (role) {
-            'Kader' => '/dashboard/kader',
+            'Kader' || 'Posyandu' => '/dashboard/kader',
             'Bidan' => '/dashboard/bidan',
             'OrangTua' => '/dashboard/ortu',
             _ => '/login',
@@ -60,7 +60,7 @@ class AppRouter {
         GoRoute(
           path: '/dashboard/kader',
           name: 'dashboard-kader',
-          builder: (context, state) => const DashboardKaderScreen(),
+          builder: (context, state) => const DashboardPosyanduScreen(),
         ),
         GoRoute(
           path: '/dashboard/bidan',

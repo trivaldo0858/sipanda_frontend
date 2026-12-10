@@ -1,0 +1,2715 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../auth/providers/auth_provider.dart';
+import '../../anak/models/anak_model.dart';
+import '../../anak/providers/anak_provider.dart';
+import '../../dashboard/providers/dashboard_provider.dart';
+import '../../imunisasi/providers/imunisasi_provider.dart';
+import '../../jadwal/models/jadwal_model.dart';
+import '../../jadwal/providers/jadwal_provider.dart';
+import '../../laporan/models/laporan_model.dart';
+import '../../laporan/services/laporan_service.dart';
+import '../../pemeriksaan/models/pemeriksaan_model.dart';
+import '../../pemeriksaan/providers/pemeriksaan_provider.dart';
+
+class DashboardPosyanduScreen extends StatefulWidget {
+  const DashboardPosyanduScreen({super.key});
+
+  @override
+  State<DashboardPosyanduScreen> createState() =>
+      _DashboardPosyanduScreenState();
+}
+
+class _DashboardPosyanduScreenState extends State<DashboardPosyanduScreen> {
+  static const Color _primary = Color(0xFF1668FF);
+  static const Color _primaryTint = Color(0xFFEFF6FF);
+  static const Color _canvas = Color(0xFFF4F7FC);
+  static const Color _border = Color(0xFFE2E8F0);
+  static const Color _ink = Color(0xFF0F172A);
+  static const Color _muted = Color(0xFF64748B);
+
+  int _tabIndex = 0;
+  final LaporanService _laporanService = LaporanService();
+  final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _childSearchController = TextEditingController();
+  final TextEditingController _dateController = TextEditingController(
+    text: '09/12/2026',
+  );
+  final TextEditingController _weightController = TextEditingController();
+  final TextEditingController _heightController = TextEditingController();
+  final TextEditingController _headController = TextEditingController();
+  final TextEditingController _noteController = TextEditingController();
+  final GlobalKey<FormState> _examFormKey = GlobalKey<FormState>();
+
+  bool _isInitialLoading = true;
+  bool _isGeneratingReport = false;
+  String? _reportError;
+  LaporanModel? _generatedReport;
+  String _searchDraft = '';
+  String _appliedSearch = '';
+  String _genderFilter = 'Semua';
+  String _draftGender = 'Semua';
+  late DateTime _calendarMonth;
+  late DateTime _selectedDay;
+  late DateTime? _reportStart;
+  late DateTime? _reportEnd;
+  late DateTime? _draftReportStart;
+  late DateTime? _draftReportEnd;
+  _ChildRecord? _selectedChild;
+  bool _showAgendaList = false;
+
+  List<_ChildRecord> get _children =>
+      context.read<AnakProvider>().anakList.map(_childRecordFromModel).toList();
+
+  List<_ExamRecord> get _reportExams => context
+      .read<PemeriksaanProvider>()
+      .list
+      .map(_examRecordFromModel)
+      .toList();
+
+  List<_ExamRecord> get _todayExams {
+    final today = DateTime.now();
+    return _reportExams.where((exam) {
+      return exam.date.year == today.year &&
+          exam.date.month == today.month &&
+          exam.date.day == today.day;
+    }).toList();
+  }
+
+  List<JadwalModel> get _agendas => context.read<JadwalProvider>().list;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _dateController.text = _numericDate(now);
+    _calendarMonth = DateTime(now.year, now.month);
+    _selectedDay = DateTime(now.year, now.month, now.day);
+    _reportStart = DateTime(now.year, now.month);
+    _reportEnd = now;
+    _draftReportStart = _reportStart;
+    _draftReportEnd = _reportEnd;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadInitialData());
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _childSearchController.dispose();
+    _dateController.dispose();
+    _weightController.dispose();
+    _heightController.dispose();
+    _headController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadInitialData() async {
+    if (!mounted) return;
+    await Future.wait([
+      context.read<DashboardProvider>().loadKader(),
+      context.read<AnakProvider>().loadAnakList(),
+      context.read<PemeriksaanProvider>().loadList(),
+      context.read<JadwalProvider>().loadList(),
+      context.read<ImunisasiProvider>().loadList(),
+    ]);
+    if (mounted) setState(() => _isInitialLoading = false);
+  }
+
+  Future<void> _refreshAll() async {
+    await Future.wait([
+      context.read<DashboardProvider>().loadKader(),
+      context.read<AnakProvider>().loadAnakList(),
+      context.read<PemeriksaanProvider>().loadList(),
+      context.read<JadwalProvider>().loadList(),
+      context.read<ImunisasiProvider>().loadList(),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _canvas,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        elevation: 0,
+        automaticallyImplyLeading: false,
+        titleSpacing: 16,
+        title: const Text(
+          'Posyandu-In',
+          style: TextStyle(
+            color: _primary,
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Keluar',
+            onPressed: _confirmLogout,
+            icon: const Icon(Icons.logout_rounded, color: _muted),
+          ),
+          const SizedBox(width: 8),
+        ],
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, color: _border),
+        ),
+      ),
+      body:
+          Consumer5<
+            DashboardProvider,
+            AnakProvider,
+            PemeriksaanProvider,
+            JadwalProvider,
+            ImunisasiProvider
+          >(
+            builder: (context, _, _, _, _, _, _) => SafeArea(
+              top: false,
+              child: _isInitialLoading
+                  ? const Center(
+                      child: CircularProgressIndicator(color: _primary),
+                    )
+                  : IndexedStack(
+                      index: _tabIndex,
+                      children: [
+                        _buildDashboard(),
+                        _buildChildrenPage(),
+                        _buildExaminationPage(),
+                        _buildSchedulePage(),
+                        _buildReportPage(),
+                      ],
+                    ),
+            ),
+          ),
+      bottomNavigationBar: _buildBottomNavigation(),
+    );
+  }
+
+  Widget _buildBottomNavigation() {
+    const items = [
+      (Icons.grid_view_rounded, Icons.grid_view_outlined, 'Dashboard'),
+      (Icons.child_care_rounded, Icons.child_care_outlined, 'Data Anak'),
+      (
+        Icons.monitor_weight_rounded,
+        Icons.monitor_weight_outlined,
+        'Pemeriksaan',
+      ),
+      (Icons.calendar_month_rounded, Icons.calendar_month_outlined, 'Jadwal'),
+      (Icons.bar_chart_rounded, Icons.bar_chart_outlined, 'Laporan'),
+    ];
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: _border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: List.generate(items.length, (index) {
+            final item = items[index];
+            final selected = _tabIndex == index;
+            return Expanded(
+              child: InkWell(
+                onTap: () => setState(() => _tabIndex = index),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: selected ? _primaryTint : Colors.transparent,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Icon(
+                          selected ? item.$1 : item.$2,
+                          color: selected ? _primary : _muted,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.$3,
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: selected ? _primary : _muted,
+                          fontSize: 10,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDashboard() {
+    final dashboardProvider = context.read<DashboardProvider>();
+    final anakProvider = context.read<AnakProvider>();
+    final examinationProvider = context.read<PemeriksaanProvider>();
+    final jadwalProvider = context.read<JadwalProvider>();
+    final dashboard = dashboardProvider.kaderData;
+    final children = _children;
+    final today = DateTime.now();
+    final examinedNiks = _reportExams
+        .where(
+          (exam) =>
+              exam.date.year == today.year && exam.date.month == today.month,
+        )
+        .map((exam) => exam.nik)
+        .toSet();
+    final pending = children
+        .where((child) => !examinedNiks.contains(child.nik))
+        .toList();
+    final upcoming = jadwalProvider.upcoming
+      ..sort((a, b) => a.tglDateTime.compareTo(b.tglDateTime));
+    final nextSchedule = upcoming.isEmpty ? null : upcoming.first;
+    return _pageScroll(
+      children: [
+        _pageHeader(
+          eyebrow: 'RINGKASAN POSYANDU',
+          title: 'Dashboard',
+          subtitle:
+              'Pantau data anak dan tindak lanjut pemeriksaan di unit Anda.',
+        ),
+        if (dashboardProvider.status == DashboardStatus.error)
+          _errorBanner(
+            'Dashboard gagal dimuat: ${dashboardProvider.errorMessage ?? 'Kesalahan tidak diketahui'}',
+            dashboardProvider.loadKader,
+          ),
+        if (anakProvider.status == AnakStatus.error)
+          _errorBanner(
+            'Data anak gagal dimuat: ${anakProvider.errorMessage ?? 'Kesalahan tidak diketahui'}',
+            anakProvider.loadAnakList,
+          ),
+        if (examinationProvider.status == PemeriksaanStatus.error)
+          _errorBanner(
+            'Pemeriksaan gagal dimuat: ${examinationProvider.errorMessage ?? 'Kesalahan tidak diketahui'}',
+            examinationProvider.loadList,
+          ),
+        if (jadwalProvider.status == JadwalStatus.error)
+          _errorBanner(
+            'Jadwal gagal dimuat: ${jadwalProvider.errorMessage ?? 'Kesalahan tidak diketahui'}',
+            jadwalProvider.loadList,
+          ),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+          childAspectRatio: 1.28,
+          children: [
+            _statCard(
+              'Seluruh Anak',
+              '${dashboard?.totalBalita ?? children.length}',
+              'Terdaftar di Posyandu',
+              Icons.groups_rounded,
+            ),
+            _statCard(
+              'Anak Laki-laki',
+              '${children.where((child) => child.gender == 'Laki-laki').length}',
+              'Data anak terdaftar',
+              Icons.boy_rounded,
+            ),
+            _statCard(
+              'Anak Perempuan',
+              '${children.where((child) => child.gender == 'Perempuan').length}',
+              'Data anak terdaftar',
+              Icons.girl_rounded,
+            ),
+            _statCard(
+              'Belum Diperiksa',
+              '${pending.length}',
+              'Belum ada pemeriksaan bulan ini',
+              Icons.calendar_month_rounded,
+            ),
+          ],
+        ),
+        _card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Tindak Lanjut Pemeriksaan',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() => _tabIndex = 1),
+                    child: const Text('Lihat daftar'),
+                  ),
+                ],
+              ),
+              const Text(
+                'Anak yang belum memiliki catatan pemeriksaan bulan ini.',
+                style: TextStyle(color: _muted, fontSize: 12, height: 1.4),
+              ),
+              const SizedBox(height: 8),
+              ...pending.map(_pendingChildRow),
+            ],
+          ),
+        ),
+        _card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Jadwal Mendatang',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Kegiatan Posyandu berikutnya.',
+                style: TextStyle(color: _muted, fontSize: 12),
+              ),
+              const SizedBox(height: 14),
+              if (nextSchedule == null)
+                _emptyState(
+                  Icons.event_busy_rounded,
+                  'Belum ada jadwal mendatang',
+                  'Jadwal yang ditambahkan akan ditampilkan di sini.',
+                )
+              else
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const CircleAvatar(
+                    backgroundColor: _primaryTint,
+                    child: Icon(Icons.calendar_month_rounded, color: _primary),
+                  ),
+                  title: Text(
+                    nextSchedule.agenda ?? nextSchedule.lokasi,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    '${_longDate(nextSchedule.tglDateTime)} • ${nextSchedule.lokasi}',
+                  ),
+                  onTap: () => setState(() => _tabIndex = 3),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _statCard(String title, String value, String subtitle, IconData icon) {
+    return _card(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: _primaryTint,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(icon, color: _primary, size: 20),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                    color: _muted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Text(
+            value,
+            style: const TextStyle(
+              color: _ink,
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          Text(
+            subtitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: _muted, fontSize: 10, height: 1.25),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pendingChildRow(_ChildRecord child) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 11),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: _border)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  child.name,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'NIK ${child.nik}',
+                  style: const TextStyle(color: _muted, fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+          OutlinedButton(
+            onPressed: () => _viewChild(child),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _primary,
+              side: const BorderSide(color: _border),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              minimumSize: const Size(0, 34),
+            ),
+            child: const Text('Lihat detail', style: TextStyle(fontSize: 11)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChildrenPage() {
+    final provider = context.read<AnakProvider>();
+    final query = _appliedSearch.trim().toLowerCase();
+    final filtered = _children.where((child) {
+      final matchesText =
+          query.isEmpty ||
+          child.name.toLowerCase().contains(query) ||
+          child.nik.toLowerCase().contains(query) ||
+          child.mother.toLowerCase().contains(query);
+      final matchesGender =
+          _genderFilter == 'Semua' || child.gender == _genderFilter;
+      return matchesText && matchesGender;
+    }).toList();
+
+    return _pageScroll(
+      children: [
+        _pageHeader(
+          eyebrow: 'DATA KEPENDUDUKAN',
+          title: 'Kelola Data Anak',
+          subtitle: 'Daftar anak yang terdaftar pada Posyandu Anda.',
+        ),
+        if (provider.status == AnakStatus.error)
+          _errorBanner(
+            'Data anak gagal dimuat: ${provider.errorMessage ?? 'Kesalahan tidak diketahui'}',
+            provider.loadAnakList,
+          ),
+        if (provider.isLoading)
+          const LinearProgressIndicator(color: _primary, minHeight: 2),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: () => _showMessage(
+                'Endpoint unduh template belum tersedia di API.',
+              ),
+              icon: const Icon(Icons.download_outlined, size: 18),
+              label: const Text('Unduh Template'),
+              style: _outlineButtonStyle(),
+            ),
+            OutlinedButton.icon(
+              onPressed: () =>
+                  _showMessage('Endpoint impor Excel belum tersedia di API.'),
+              icon: const Icon(Icons.upload_file_rounded, size: 18),
+              label: const Text('Import Excel'),
+              style: _outlineButtonStyle(color: _primary),
+            ),
+            FilledButton.icon(
+              onPressed: () => _editChild(),
+              icon: const Icon(Icons.add_rounded, size: 19),
+              label: const Text('Tambah Anak'),
+              style: _primaryButtonStyle(),
+            ),
+          ],
+        ),
+        _card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Filter & Pencarian',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 14),
+              _fieldLabel('Cari nama, NIK, atau nama ibu'),
+              TextField(
+                controller: _searchController,
+                onChanged: (value) => _searchDraft = value,
+                decoration: _inputDecoration(
+                  hint: 'Masukkan kata pencarian',
+                  prefix: Icons.search_rounded,
+                ),
+              ),
+              const SizedBox(height: 12),
+              _fieldLabel('Jenis kelamin'),
+              DropdownButtonFormField<String>(
+                initialValue: _draftGender,
+                decoration: _inputDecoration(),
+                items: const ['Semua', 'Laki-laki', 'Perempuan']
+                    .map(
+                      (value) =>
+                          DropdownMenuItem(value: value, child: Text(value)),
+                    )
+                    .toList(),
+                onChanged: (value) {
+                  if (value != null) setState(() => _draftGender = value);
+                },
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () async {
+                        setState(() {
+                          _appliedSearch = _searchDraft;
+                          _genderFilter = _draftGender;
+                        });
+                        await provider.loadAnakList(
+                          search: _appliedSearch.trim().isEmpty
+                              ? null
+                              : _appliedSearch.trim(),
+                        );
+                      },
+                      style: _primaryButtonStyle(),
+                      child: const Text('Terapkan'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() {
+                        _searchDraft = '';
+                        _appliedSearch = '';
+                        _draftGender = 'Semua';
+                        _genderFilter = 'Semua';
+                      });
+                      provider.loadAnakList();
+                    },
+                    style: _outlineButtonStyle(),
+                    child: const Text('Reset'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        _card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Daftar Anak',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  _pill('${_children.length} data'),
+                ],
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Informasi identitas dan tindakan untuk setiap data anak.',
+                style: TextStyle(color: _muted, fontSize: 12),
+              ),
+              const SizedBox(height: 10),
+              if (filtered.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 22),
+                  child: Center(
+                    child: Text(
+                      'Tidak ada data anak yang cocok.',
+                      style: TextStyle(color: _muted),
+                    ),
+                  ),
+                )
+              else
+                ...filtered.map(_childCard),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _childCard(_ChildRecord child) {
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF9FBFF),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: _primaryTint,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.child_care_rounded,
+                  color: _primary,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      child.name,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'NIK ${child.nik}',
+                      style: const TextStyle(color: _muted, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+              _genderPill(child.gender),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _detailLine(
+            Icons.cake_outlined,
+            '${_formatDate(child.birthDate)}  •  ${_age(child.birthDate)}',
+          ),
+          const SizedBox(height: 5),
+          _detailLine(Icons.family_restroom_rounded, 'Ibu: ${child.mother}'),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              _roundAction(
+                Icons.visibility_outlined,
+                const Color(0xFF2563EB),
+                const Color(0xFFEFF6FF),
+                () => _viewChild(child),
+              ),
+              const SizedBox(width: 8),
+              _roundAction(
+                Icons.edit_outlined,
+                const Color(0xFFD97706),
+                const Color(0xFFFEF3C7),
+                () => _editChild(child),
+              ),
+              const SizedBox(width: 8),
+              _roundAction(
+                Icons.delete_outline_rounded,
+                const Color(0xFFDC2626),
+                const Color(0xFFFEE2E2),
+                () => _deleteChild(child),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildExaminationPage() {
+    final provider = context.read<PemeriksaanProvider>();
+    final anakProvider = context.read<AnakProvider>();
+    return _pageScroll(
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Input Penimbangan',
+                    style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800),
+                  ),
+                  SizedBox(height: 5),
+                  Text(
+                    'Pilih balita, lalu catat tanggal, berat, dan tinggi badan.',
+                    style: TextStyle(color: _muted, fontSize: 13, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            _pill('Riwayat hari ini (${_todayExams.length})'),
+          ],
+        ),
+        if (provider.status == PemeriksaanStatus.error)
+          _errorBanner(
+            'Pemeriksaan gagal dimuat: ${provider.errorMessage ?? 'Kesalahan tidak diketahui'}',
+            provider.loadList,
+          ),
+        if (anakProvider.status == AnakStatus.error)
+          _errorBanner(
+            'Data balita gagal dimuat: ${anakProvider.errorMessage ?? 'Kesalahan tidak diketahui'}',
+            anakProvider.loadAnakList,
+          ),
+        _card(
+          child: Form(
+            key: _examFormKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Data penimbangan',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Tanda * menunjukkan data yang wajib diisi.',
+                  style: TextStyle(color: _muted, fontSize: 12),
+                ),
+                const SizedBox(height: 16),
+                _fieldLabel('Nama atau NIK balita'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _childSearchController,
+                        onChanged: (value) {
+                          final query = value.trim().toLowerCase();
+                          final matches = _children.where((child) {
+                            return child.name.toLowerCase() == query ||
+                                child.nik.toLowerCase() == query;
+                          });
+                          setState(() {
+                            _selectedChild = matches.isEmpty
+                                ? null
+                                : matches.first;
+                          });
+                        },
+                        decoration: _inputDecoration(
+                          hint: 'Ketik nama atau pilih balita...',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: _chooseChild,
+                      style: _primaryButtonStyle(),
+                      child: const Text('Pilih balita'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _fieldLabel('Tanggal penimbangan *'),
+                TextFormField(
+                  controller: _dateController,
+                  readOnly: true,
+                  onTap: _selectExamDate,
+                  decoration: _inputDecoration(
+                    suffix: const Icon(Icons.calendar_today_outlined, size: 18),
+                  ),
+                  validator: (value) =>
+                      value == null || value.isEmpty ? 'Pilih tanggal' : null,
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _measurementField(
+                        label: 'Berat badan *',
+                        hint: 'Contoh: 12,5',
+                        suffix: 'kg',
+                        controller: _weightController,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _measurementField(
+                        label: 'Tinggi badan *',
+                        hint: 'Contoh: 85,0',
+                        suffix: 'cm',
+                        controller: _heightController,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Theme(
+                  data: Theme.of(context).copyWith(
+                    dividerColor: Colors.transparent,
+                    splashColor: _primaryTint,
+                  ),
+                  child: ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    childrenPadding: EdgeInsets.zero,
+                    title: const Text(
+                      'Data tambahan (opsional)',
+                      style: TextStyle(
+                        color: _ink,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    leading: const Icon(
+                      Icons.add_circle_outline,
+                      color: _primary,
+                      size: 20,
+                    ),
+                    children: [
+                      _measurementField(
+                        label: 'Lingkar Kepala',
+                        hint: 'Contoh: 45,0',
+                        suffix: 'cm',
+                        controller: _headController,
+                        required: false,
+                      ),
+                      const SizedBox(height: 10),
+                      _fieldLabel('Catatan'),
+                      TextFormField(
+                        controller: _noteController,
+                        maxLines: 3,
+                        decoration: _inputDecoration(hint: 'Catatan tambahan'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Pastikan berat dan tinggi diisi sesuai hasil pengukuran.',
+                  style: TextStyle(color: _muted, fontSize: 11),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: provider.isSaving ? null : _saveExamination,
+                    style: _primaryButtonStyle(minimumHeight: 48),
+                    icon: provider.isSaving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.save_outlined),
+                    label: Text(
+                      provider.isSaving ? 'Menyimpan...' : 'Simpan penimbangan',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_todayExams.isNotEmpty)
+          _card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Riwayat hari ini',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                ..._todayExams.map(
+                  (exam) => ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const CircleAvatar(
+                      backgroundColor: _primaryTint,
+                      child: Icon(
+                        Icons.monitor_weight_outlined,
+                        color: _primary,
+                      ),
+                    ),
+                    title: Text(
+                      exam.name,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      '${exam.weight} kg • ${exam.height} cm • ${_formatDate(exam.date)}',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _measurementField({
+    required String label,
+    required String hint,
+    required String suffix,
+    required TextEditingController controller,
+    bool required = true,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _fieldLabel(label),
+        TextFormField(
+          controller: controller,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: _inputDecoration(hint: hint, suffixText: suffix),
+          validator: required
+              ? (value) {
+                  final normalized = value?.replaceAll(',', '.').trim() ?? '';
+                  if (normalized.isEmpty) return 'Wajib diisi';
+                  if (double.tryParse(normalized) == null) {
+                    return 'Angka tidak valid';
+                  }
+                  return null;
+                }
+              : null,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSchedulePage() {
+    final provider = context.read<JadwalProvider>();
+    final immunizationProvider = context.read<ImunisasiProvider>();
+    final daysInMonth = DateTime(
+      _calendarMonth.year,
+      _calendarMonth.month + 1,
+      0,
+    ).day;
+    final monthAgendas =
+        _agendas
+            .where(
+              (entry) =>
+                  entry.tglDateTime.year == _calendarMonth.year &&
+                  entry.tglDateTime.month == _calendarMonth.month,
+            )
+            .toList()
+          ..sort((a, b) => a.tglDateTime.compareTo(b.tglDateTime));
+    final selectedImmunizations = immunizationProvider.list.where((entry) {
+      final date = DateTime.tryParse(entry.tglPemberian.split('T').first);
+      return date != null &&
+          date.year == _selectedDay.year &&
+          date.month == _selectedDay.month &&
+          date.day == _selectedDay.day;
+    }).toList();
+    final firstWeekday = DateTime(
+      _calendarMonth.year,
+      _calendarMonth.month,
+      1,
+    ).weekday;
+    final cells = <int?>[
+      ...List<int?>.filled(firstWeekday - 1, null),
+      ...List<int?>.generate(daysInMonth, (index) => index + 1),
+    ];
+    while (cells.length % 7 != 0) {
+      cells.add(null);
+    }
+
+    return _pageScroll(
+      children: [
+        _pageHeader(
+          title: 'Kelola Jadwal Posyandu',
+          subtitle:
+              'Atur agenda pelayanan Posyandu dan pantau jadwal kegiatan unit Anda.',
+        ),
+        if (provider.status == JadwalStatus.error)
+          _errorBanner(
+            'Jadwal gagal dimuat: ${provider.errorMessage ?? 'Kesalahan tidak diketahui'}',
+            provider.loadList,
+          ),
+        if (immunizationProvider.status == ImunisasiStatus.error)
+          _errorBanner(
+            'Imunisasi gagal dimuat: ${immunizationProvider.errorMessage ?? 'Kesalahan tidak diketahui'}',
+            immunizationProvider.loadList,
+          ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: _sendWhatsappReminder,
+              icon: const Icon(Icons.chat_rounded, size: 18),
+              label: const Text('Kirim Pengingat WhatsApp'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF16A34A),
+                side: const BorderSide(color: Color(0xFF16A34A)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            FilledButton.icon(
+              onPressed: _addAgenda,
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Tambah Jadwal Baru'),
+              style: _primaryButtonStyle(),
+            ),
+          ],
+        ),
+        _card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Kalender pelayanan Posyandu',
+                style: TextStyle(color: _muted, fontSize: 12),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  IconButton(
+                    onPressed: () => _changeCalendarMonth(-1),
+                    icon: const Icon(Icons.chevron_left_rounded),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        _monthName(_calendarMonth),
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => _changeCalendarMonth(1),
+                    icon: const Icon(Icons.chevron_right_rounded),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ],
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _pickCalendarMonth,
+                      icon: const Icon(Icons.date_range_rounded, size: 17),
+                      label: Text(
+                        _monthName(_calendarMonth),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      style: _outlineButtonStyle(),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    onPressed: () => setState(() {}),
+                    style: _outlineButtonStyle(color: _primary),
+                    child: const Text('Tampilkan'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    _segmentButton('Bulan', !_showAgendaList),
+                    _segmentButton('Agenda', _showAgendaList),
+                  ],
+                ),
+              ),
+              if (!_showAgendaList) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: ['SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB', 'MIN']
+                      .map(
+                        (day) => Expanded(
+                          child: Center(
+                            child: Text(
+                              day,
+                              style: const TextStyle(
+                                color: _muted,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+                const SizedBox(height: 8),
+                GridView.builder(
+                  itemCount: cells.length,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 7,
+                    mainAxisSpacing: 4,
+                    crossAxisSpacing: 3,
+                    mainAxisExtent: 53,
+                  ),
+                  itemBuilder: (context, index) {
+                    final day = cells[index];
+                    if (day == null) return const SizedBox.shrink();
+                    final selected =
+                        _selectedDay.year == _calendarMonth.year &&
+                        _selectedDay.month == _calendarMonth.month &&
+                        _selectedDay.day == day;
+                    final agenda = _agendaOn(
+                      DateTime(_calendarMonth.year, _calendarMonth.month, day),
+                    );
+                    return InkWell(
+                      onTap: () => setState(() {
+                        _selectedDay = DateTime(
+                          _calendarMonth.year,
+                          _calendarMonth.month,
+                          day,
+                        );
+                      }),
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: selected ? _primaryTint : Colors.transparent,
+                          border: Border.all(
+                            color: selected ? _primary : Colors.transparent,
+                          ),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              width: 27,
+                              height: 27,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: selected ? _primary : Colors.transparent,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Text(
+                                '$day',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: selected ? Colors.white : _ink,
+                                  fontWeight: selected
+                                      ? FontWeight.w800
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            if (agenda != null)
+                              Container(
+                                margin: const EdgeInsets.only(top: 2),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                ),
+                                constraints: const BoxConstraints(
+                                  maxWidth: 42,
+                                  minHeight: 12,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: _primaryTint,
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                                child: Text(
+                                  agenda.agenda ?? agenda.lokasi,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: _primary,
+                                    fontSize: 7,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ] else ...[
+                const SizedBox(height: 12),
+                if (monthAgendas.isEmpty)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(18),
+                      child: Text(
+                        'Belum ada agenda pada bulan ini.',
+                        style: TextStyle(color: _muted),
+                      ),
+                    ),
+                  )
+                else
+                  ...monthAgendas.map(
+                    (entry) => ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const CircleAvatar(
+                        backgroundColor: _primaryTint,
+                        child: Icon(Icons.event_available, color: _primary),
+                      ),
+                      title: Text(
+                        entry.agenda ?? entry.lokasi,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(_longDate(entry.tglDateTime)),
+                      onTap: () => setState(() {
+                        _selectedDay = entry.tglDateTime;
+                        _showAgendaList = false;
+                      }),
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+        _card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'DETAIL AGENDA TERPILIH',
+                style: TextStyle(
+                  color: _primary,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                _longDate(_selectedDay),
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                context.read<AuthProvider>().user?.namaPosyandu ??
+                    'Posyandu Anda',
+                style: const TextStyle(color: _muted, fontSize: 13),
+              ),
+              const SizedBox(height: 16),
+              if (_agendaOn(_selectedDay) != null)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const CircleAvatar(
+                    backgroundColor: _primaryTint,
+                    child: Icon(Icons.event_available, color: _primary),
+                  ),
+                  title: Text(
+                    _agendaOn(_selectedDay)!.agenda ??
+                        _agendaOn(_selectedDay)!.lokasi,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: const Text('Agenda Posyandu'),
+                )
+              else
+                _emptyState(
+                  Icons.event_busy_rounded,
+                  'Belum ada agenda pada tanggal ini',
+                  'Pilih tanggal bertanda di kalender atau tambahkan jadwal baru.',
+                ),
+            ],
+          ),
+        ),
+        _card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Layanan Imunisasi Tercatat',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Data pemberian dari Bidan pada ${_longDate(_selectedDay)}.',
+                style: const TextStyle(color: _muted, fontSize: 12),
+              ),
+              const SizedBox(height: 14),
+              if (selectedImmunizations.isEmpty)
+                _emptyState(
+                  Icons.vaccines_outlined,
+                  'Belum ada data pemberian imunisasi dari Bidan pada tanggal ini.',
+                  '',
+                )
+              else
+                ...selectedImmunizations.map(
+                  (entry) => ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const CircleAvatar(
+                      backgroundColor: _primaryTint,
+                      child: Icon(Icons.vaccines_outlined, color: _primary),
+                    ),
+                    title: Text(
+                      entry.namaVaksin ?? 'Imunisasi',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(entry.namaBidan ?? 'Dicatat oleh Bidan'),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  JadwalModel? _agendaOn(DateTime date) {
+    for (final agenda in _agendas) {
+      final scheduled = agenda.tglDateTime;
+      if (scheduled.year == date.year &&
+          scheduled.month == date.month &&
+          scheduled.day == date.day) {
+        return agenda;
+      }
+    }
+    return null;
+  }
+
+  void _changeCalendarMonth(int offset) {
+    final month = DateTime(_calendarMonth.year, _calendarMonth.month + offset);
+    final lastDay = DateTime(month.year, month.month + 1, 0).day;
+    setState(() {
+      _calendarMonth = month;
+      _selectedDay = DateTime(
+        month.year,
+        month.month,
+        _selectedDay.day.clamp(1, lastDay).toInt(),
+      );
+    });
+  }
+
+  Widget _segmentButton(String label, bool active) {
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => _showAgendaList = label == 'Agenda'),
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(
+            color: active ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: active
+                ? const [
+                    BoxShadow(
+                      color: Color(0x120F172A),
+                      blurRadius: 4,
+                      offset: Offset(0, 1),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: active ? _primary : _muted,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildReportPage() {
+    final visibleExams = _reportExams.where((exam) {
+      final afterStart =
+          _reportStart == null ||
+          !exam.date.isBefore(
+            DateTime(
+              _reportStart!.year,
+              _reportStart!.month,
+              _reportStart!.day,
+            ),
+          );
+      final beforeEnd =
+          _reportEnd == null ||
+          !exam.date.isAfter(
+            DateTime(_reportEnd!.year, _reportEnd!.month, _reportEnd!.day),
+          );
+      return afterStart && beforeEnd;
+    }).toList();
+    final examinedChildren = visibleExams.map((exam) => exam.nik).toSet();
+    final visibleImmunizations = context.read<ImunisasiProvider>().list.where((
+      entry,
+    ) {
+      final date = DateTime.tryParse(entry.tglPemberian.split('T').first);
+      return date != null && _isWithinReportPeriod(date);
+    }).length;
+    final visibleSchedules = _agendas
+        .where((entry) => _isWithinReportPeriod(entry.tglDateTime))
+        .length;
+    final reportSummary = _generatedReport?.ringkasan;
+    final cards = [
+      ('Balita Terdaftar', '${_children.length}', 'Seluruh anak di unit ini'),
+      (
+        'Pemeriksaan',
+        '${reportSummary?.pemeriksaan?.total ?? visibleExams.length}',
+        'Pada periode terpilih',
+      ),
+      (
+        'Balita Diperiksa',
+        '${reportSummary?.pemeriksaan?.totalAnak ?? examinedChildren.length}',
+        'Anak unik diperiksa',
+      ),
+      (
+        'Imunisasi',
+        '${reportSummary?.imunisasi?.total ?? visibleImmunizations}',
+        'Catatan pada periode ini',
+      ),
+      ('Jadwal Posyandu', '$visibleSchedules', 'Agenda pada periode ini'),
+    ];
+    final anakProvider = context.read<AnakProvider>();
+    final examinationProvider = context.read<PemeriksaanProvider>();
+    final immunizationProvider = context.read<ImunisasiProvider>();
+    final scheduleProvider = context.read<JadwalProvider>();
+    return _pageScroll(
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _pageHeader(
+                eyebrow: 'DATA ANAK POSYANDU',
+                title: 'Laporan Posyandu',
+              ),
+            ),
+            OutlinedButton.icon(
+              onPressed: _showPrintPreview,
+              icon: const Icon(Icons.print_outlined, size: 17),
+              label: const Text('Cetak Laporan'),
+              style: _outlineButtonStyle(color: _primary),
+            ),
+          ],
+        ),
+        if (_reportError != null)
+          _errorBanner('Laporan gagal dibuat: $_reportError', () async {
+            await _generateReport();
+          }),
+        if (anakProvider.status == AnakStatus.error)
+          _errorBanner(
+            'Data anak gagal dimuat: ${anakProvider.errorMessage ?? 'Kesalahan tidak diketahui'}',
+            anakProvider.loadAnakList,
+          ),
+        if (examinationProvider.status == PemeriksaanStatus.error)
+          _errorBanner(
+            'Pemeriksaan gagal dimuat: ${examinationProvider.errorMessage ?? 'Kesalahan tidak diketahui'}',
+            examinationProvider.loadList,
+          ),
+        if (immunizationProvider.status == ImunisasiStatus.error)
+          _errorBanner(
+            'Imunisasi gagal dimuat: ${immunizationProvider.errorMessage ?? 'Kesalahan tidak diketahui'}',
+            immunizationProvider.loadList,
+          ),
+        if (scheduleProvider.status == JadwalStatus.error)
+          _errorBanner(
+            'Jadwal gagal dimuat: ${scheduleProvider.errorMessage ?? 'Kesalahan tidak diketahui'}',
+            scheduleProvider.loadList,
+          ),
+        _card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Periode laporan',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Pilih tanggal mulai dan akhir untuk menampilkan atau mencetak laporan.',
+                style: TextStyle(color: _muted, fontSize: 12, height: 1.4),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _datePickerField(
+                      label: 'Tanggal mulai',
+                      date: _draftReportStart,
+                      onPicked: (value) => setState(() {
+                        _draftReportStart = value;
+                        _generatedReport = null;
+                      }),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _datePickerField(
+                      label: 'Tanggal akhir',
+                      date: _draftReportEnd,
+                      onPicked: (value) => setState(() {
+                        _draftReportEnd = value;
+                        _generatedReport = null;
+                      }),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: _isGeneratingReport ? null : _generateReport,
+                  style: _primaryButtonStyle(),
+                  child: _isGeneratingReport
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Tampilkan'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        GridView.builder(
+          itemCount: cards.length,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            mainAxisExtent: 119,
+          ),
+          itemBuilder: (context, index) {
+            final item = cards[index];
+            return _card(
+              padding: const EdgeInsets.all(13),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    item.$1,
+                    style: const TextStyle(
+                      color: _muted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    item.$2,
+                    style: const TextStyle(
+                      color: _ink,
+                      fontSize: 23,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    item.$3,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: _muted, fontSize: 10),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+        _card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Pemeriksaan',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                '${_reportStart == null ? '—' : _shortDate(_reportStart!)} - ${_reportEnd == null ? '—' : _shortDate(_reportEnd!)}',
+                style: const TextStyle(color: _muted, fontSize: 12),
+              ),
+              const SizedBox(height: 10),
+              if (visibleExams.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 18),
+                  child: Center(
+                    child: Text(
+                      'Tidak ada pemeriksaan pada periode ini.',
+                      style: TextStyle(color: _muted, fontSize: 12),
+                    ),
+                  ),
+                )
+              else
+                ...visibleExams.map(_reportExamCard),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _reportExamCard(_ExamRecord exam) {
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF9FBFF),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _shortDate(exam.date),
+            style: const TextStyle(
+              color: _primary,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            exam.name,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+          ),
+          Text(
+            'NIK ${exam.nik}',
+            style: const TextStyle(color: _muted, fontSize: 10),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              _measureReport('BB (kg)', exam.weight),
+              _measureReport('TB (cm)', exam.height),
+              _measureReport('LK (cm)', exam.headCircumference),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _measureReport(String label, String value) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(color: _muted, fontSize: 10)),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _datePickerField({
+    required String label,
+    required DateTime? date,
+    required ValueChanged<DateTime> onPicked,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _fieldLabel(label),
+        InkWell(
+          onTap: () async {
+            final value = await showDatePicker(
+              context: context,
+              initialDate: date ?? DateTime(2026, 12, 1),
+              firstDate: DateTime(2000),
+              lastDate: DateTime(2100),
+            );
+            if (value != null) onPicked(value);
+          },
+          child: InputDecorator(
+            decoration: _inputDecoration(
+              suffix: const Icon(Icons.calendar_today_outlined, size: 16),
+            ),
+            child: Text(
+              date == null ? 'Pilih tanggal' : _shortDate(date),
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _pageScroll({required List<Widget> children}) {
+    return RefreshIndicator(
+      color: _primary,
+      onRefresh: _refreshAll,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var index = 0; index < children.length; index++) ...[
+              children[index],
+              if (index != children.length - 1) const SizedBox(height: 14),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _pageHeader({
+    String? eyebrow,
+    required String title,
+    String? subtitle,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (eyebrow != null) ...[
+            Text(
+              eyebrow,
+              style: const TextStyle(
+                color: _primary,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1,
+              ),
+            ),
+            const SizedBox(height: 4),
+          ],
+          Text(
+            title,
+            style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800),
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 5),
+            Text(
+              subtitle,
+              style: const TextStyle(color: _muted, fontSize: 13, height: 1.4),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _card({
+    required Widget child,
+    EdgeInsetsGeometry padding = const EdgeInsets.all(16),
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _border),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _fieldLabel(String label) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: _muted,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _inputDecoration({
+    String? hint,
+    IconData? prefix,
+    Widget? suffix,
+    String? suffixText,
+  }) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+      prefixIcon: prefix == null ? null : Icon(prefix, size: 18, color: _muted),
+      suffixIcon: suffix,
+      suffixText: suffixText,
+      filled: true,
+      fillColor: Colors.white,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: _border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: _border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: _primary, width: 1.4),
+      ),
+    );
+  }
+
+  ButtonStyle _primaryButtonStyle({double minimumHeight = 42}) {
+    return FilledButton.styleFrom(
+      backgroundColor: _primary,
+      foregroundColor: Colors.white,
+      minimumSize: Size(0, minimumHeight),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+    );
+  }
+
+  ButtonStyle _outlineButtonStyle({Color color = _muted}) {
+    return OutlinedButton.styleFrom(
+      foregroundColor: color,
+      side: BorderSide(color: color == _muted ? _border : color),
+      minimumSize: const Size(0, 40),
+      padding: const EdgeInsets.symmetric(horizontal: 11),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+    );
+  }
+
+  Widget _pill(String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: _primaryTint,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: _primary,
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
+  Widget _genderPill(String gender) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: gender == 'Perempuan'
+            ? const Color(0xFFFDF2F8)
+            : const Color(0xFFEFF6FF),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        gender,
+        style: TextStyle(
+          color: gender == 'Perempuan'
+              ? const Color(0xFFBE185D)
+              : const Color(0xFF2563EB),
+          fontSize: 9,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
+  Widget _detailLine(IconData icon, String text) {
+    return Row(
+      children: [
+        Icon(icon, size: 15, color: _muted),
+        const SizedBox(width: 7),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(color: _muted, fontSize: 11),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _roundAction(
+    IconData icon,
+    Color color,
+    Color background,
+    VoidCallback onTap,
+  ) {
+    return Material(
+      color: background,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 36,
+          height: 36,
+          child: Icon(icon, color: color, size: 18),
+        ),
+      ),
+    );
+  }
+
+  Widget _emptyState(IconData icon, String title, String subtitle) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: _muted, size: 28),
+          const SizedBox(height: 8),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          ),
+          if (subtitle.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: _muted, fontSize: 11, height: 1.35),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _errorBanner(String message, Future<void> Function() retry) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFEF2F2),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFFECACA)),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.error_outline_rounded,
+            color: Color(0xFFDC2626),
+            size: 20,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                color: Color(0xFF991B1B),
+                fontSize: 11,
+                height: 1.35,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: retry,
+            child: const Text(
+              'Coba lagi',
+              style: TextStyle(color: Color(0xFFDC2626), fontSize: 11),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmLogout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Keluar dari akun?'),
+        content: const Text(
+          'Anda perlu masuk kembali untuk mengakses Posyandu-In.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      await context.read<AuthProvider>().logout();
+      if (mounted) context.go('/login');
+    }
+  }
+
+  Future<void> _viewChild(_ChildRecord child) {
+    return showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(child.name),
+        content: Text(
+          'NIK: ${child.nik}\nTanggal lahir: ${_formatDate(child.birthDate)}\nJenis kelamin: ${child.gender}\nNama ibu: ${child.mother}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _editChild([_ChildRecord? child]) async {
+    final nameController = TextEditingController(text: child?.name ?? '');
+    final nikController = TextEditingController(text: child?.nik ?? '');
+    final motherController = TextEditingController(text: child?.mother ?? '');
+    final fatherController = TextEditingController(text: child?.father ?? '');
+    String gender = child?.gender ?? 'Laki-laki';
+    DateTime birthDate = child?.birthDate ?? DateTime(2024, 1, 1);
+    final formKey = GlobalKey<FormState>();
+    final result = await showDialog<_ChildRecord>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(child == null ? 'Tambah Anak' : 'Edit Data Anak'),
+          content: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: nameController,
+                    decoration: _inputDecoration(hint: 'Nama anak'),
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Nama wajib diisi'
+                        : null,
+                  ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: nikController,
+                    enabled: child == null,
+                    keyboardType: TextInputType.number,
+                    decoration: _inputDecoration(hint: 'NIK anak'),
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'NIK wajib diisi'
+                        : null,
+                  ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: motherController,
+                    decoration: _inputDecoration(hint: 'Nama ibu'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: fatherController,
+                    decoration: _inputDecoration(hint: 'Nama ayah'),
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    initialValue: gender,
+                    decoration: _inputDecoration(),
+                    items: const ['Laki-laki', 'Perempuan']
+                        .map(
+                          (value) => DropdownMenuItem(
+                            value: value,
+                            child: Text(value),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value != null) setDialogState(() => gender = value);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: birthDate,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime.now(),
+                      );
+                      if (picked != null) {
+                        setDialogState(() => birthDate = picked);
+                      }
+                    },
+                    icon: const Icon(Icons.calendar_month_outlined),
+                    label: Text('Lahir ${_formatDate(birthDate)}'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (!formKey.currentState!.validate()) return;
+                Navigator.pop(
+                  context,
+                  _ChildRecord(
+                    nik: nikController.text.trim(),
+                    name: nameController.text.trim(),
+                    birthDate: birthDate,
+                    gender: gender,
+                    mother: motherController.text.trim().isEmpty
+                        ? '—'
+                        : motherController.text.trim(),
+                    father: fatherController.text.trim(),
+                  ),
+                );
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    nameController.dispose();
+    nikController.dispose();
+    motherController.dispose();
+    fatherController.dispose();
+    if (result == null || !mounted) return;
+    final provider = context.read<AnakProvider>();
+    final success = child == null
+        ? await provider.tambahAnak(
+            nikAnak: result.nik,
+            namaAnak: result.name,
+            namaIbu: result.mother,
+            tglLahir: _isoDate(result.birthDate),
+            jenisKelamin: result.gender == 'Laki-laki' ? 'L' : 'P',
+            namaAyah: result.father,
+          )
+        : await provider.updateAnak(
+            nikAnak: child.nik,
+            namaAnak: result.name,
+            namaIbu: result.mother,
+            tglLahir: _isoDate(result.birthDate),
+            jenisKelamin: result.gender == 'Laki-laki' ? 'L' : 'P',
+            namaAyah: result.father,
+          );
+    if (!mounted) return;
+    if (!success) {
+      _showMessage(provider.errorMessage ?? 'Data anak gagal disimpan.');
+      return;
+    }
+    await provider.loadAnakList(
+      search: _appliedSearch.isEmpty ? null : _appliedSearch,
+    );
+    if (mounted) {
+      _showMessage(provider.successMessage ?? 'Data anak tersimpan.');
+    }
+  }
+
+  Future<void> _deleteChild(_ChildRecord child) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus data anak?'),
+        content: Text('Data ${child.name} akan dihapus dari daftar.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text(
+              'Hapus',
+              style: TextStyle(color: Color(0xFFDC2626)),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      final provider = context.read<AnakProvider>();
+      final success = await provider.hapusAnak(child.nik);
+      if (mounted) {
+        _showMessage(
+          success
+              ? provider.successMessage ?? 'Data anak berhasil dihapus.'
+              : provider.errorMessage ?? 'Data anak gagal dihapus.',
+        );
+      }
+    }
+  }
+
+  Future<void> _chooseChild() async {
+    final child = await showModalBottomSheet<_ChildRecord>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: Text(
+                'Pilih balita',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+            ),
+            ..._children.map(
+              (child) => ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const CircleAvatar(
+                  backgroundColor: _primaryTint,
+                  child: Icon(Icons.child_care_rounded, color: _primary),
+                ),
+                title: Text(
+                  child.name,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(child.nik),
+                onTap: () => Navigator.pop(context, child),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (child != null && mounted) {
+      setState(() => _selectedChild = child);
+      _childSearchController.text = child.name;
+    }
+  }
+
+  Future<void> _selectExamDate() async {
+    final parsed = _parseDate(_dateController.text) ?? DateTime(2026, 12, 9);
+    final date = await showDatePicker(
+      context: context,
+      initialDate: parsed,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (date != null) {
+      _dateController.text = _numericDate(date);
+    }
+  }
+
+  Future<void> _saveExamination() async {
+    if (_selectedChild == null) {
+      _showMessage('Pilih balita terlebih dahulu.');
+      return;
+    }
+    if (!_examFormKey.currentState!.validate()) return;
+    final child = _selectedChild!;
+    final date = _parseDate(_dateController.text) ?? DateTime.now();
+    final provider = context.read<PemeriksaanProvider>();
+    final success = await provider.catat(
+      nikAnak: child.nik,
+      tglPeriksa: _isoDate(date),
+      beratBadan: _parseMeasurement(_weightController.text),
+      tinggiBadan: _parseMeasurement(_heightController.text),
+      lingkarKepala: _headController.text.trim().isEmpty
+          ? 0
+          : _parseMeasurement(_headController.text),
+      keluhan: _noteController.text.trim().isEmpty
+          ? null
+          : _noteController.text.trim(),
+    );
+    if (!mounted) return;
+    if (!success) {
+      _showMessage(provider.errorMessage ?? 'Pemeriksaan gagal disimpan.');
+      return;
+    }
+    setState(() {
+      _weightController.clear();
+      _heightController.clear();
+      _headController.clear();
+      _noteController.clear();
+      _selectedChild = null;
+      _childSearchController.clear();
+    });
+    await context.read<DashboardProvider>().loadKader();
+    if (mounted) {
+      _showMessage(provider.successMessage ?? 'Pemeriksaan berhasil dicatat.');
+    }
+  }
+
+  double _parseMeasurement(String value) =>
+      double.parse(value.trim().replaceAll(',', '.'));
+
+  Future<void> _pickCalendarMonth() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _calendarMonth,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+      helpText: 'Pilih tanggal pada bulan yang diinginkan',
+    );
+    if (picked != null) {
+      final month = DateTime(picked.year, picked.month);
+      final lastDay = DateTime(month.year, month.month + 1, 0).day;
+      setState(() {
+        _calendarMonth = month;
+        _selectedDay = DateTime(
+          month.year,
+          month.month,
+          _selectedDay.day.clamp(1, lastDay).toInt(),
+        );
+      });
+    }
+  }
+
+  Future<void> _addAgenda() async {
+    final titleController = TextEditingController();
+    final locationController = TextEditingController(
+      text: context.read<AuthProvider>().user?.namaPosyandu ?? '',
+    );
+    final result = await showDialog<(String, String)>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Tambah Jadwal Baru'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: titleController,
+              autofocus: true,
+              decoration: _inputDecoration(hint: 'Nama kegiatan'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: locationController,
+              decoration: _inputDecoration(hint: 'Lokasi kegiatan'),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Tanggal: ${_longDate(_selectedDay)}',
+              style: const TextStyle(color: _muted, fontSize: 12),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, (
+              titleController.text.trim(),
+              locationController.text.trim(),
+            )),
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+    titleController.dispose();
+    locationController.dispose();
+    if (result == null || !mounted) return;
+    if (result.$1.isEmpty || result.$2.isEmpty) {
+      _showMessage('Nama kegiatan dan lokasi wajib diisi.');
+      return;
+    }
+    final provider = context.read<JadwalProvider>();
+    final success = await provider.buat(
+      tglKegiatan: _isoDate(_selectedDay),
+      lokasi: result.$2,
+      agenda: result.$1,
+    );
+    if (!mounted) return;
+    if (!success) {
+      _showMessage(provider.errorMessage ?? 'Jadwal gagal disimpan.');
+      return;
+    }
+    setState(() {
+      _calendarMonth = DateTime(_selectedDay.year, _selectedDay.month);
+    });
+    _showMessage(provider.successMessage ?? 'Jadwal berhasil disimpan.');
+  }
+
+  Future<void> _sendWhatsappReminder() async {
+    final message =
+        'Pengingat kegiatan Posyandu pada ${_longDate(_selectedDay)}.';
+    final uri = Uri.parse(
+      'https://wa.me/?text=${Uri.encodeComponent(message)}',
+    );
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      _showMessage('WhatsApp tidak dapat dibuka pada perangkat ini.');
+    }
+  }
+
+  Future<bool> _generateReport() async {
+    final start = _draftReportStart;
+    final end = _draftReportEnd;
+    if (start == null || end == null) {
+      _showMessage('Tanggal mulai dan akhir wajib dipilih.');
+      return false;
+    }
+    if (start.isAfter(end)) {
+      _showMessage('Tanggal mulai harus sebelum tanggal akhir.');
+      return false;
+    }
+    setState(() {
+      _isGeneratingReport = true;
+      _reportError = null;
+    });
+    try {
+      final report = await _laporanService.buatLaporan(
+        jenis: 'Gabungan',
+        periodeAwal: _isoDate(start),
+        periodeAkhir: _isoDate(end),
+      );
+      if (!mounted) return false;
+      setState(() {
+        _reportStart = start;
+        _reportEnd = end;
+        _generatedReport = report;
+        _isGeneratingReport = false;
+      });
+      _showMessage('Laporan berhasil dibuat (ID ${report.idLaporan}).');
+      return true;
+    } catch (error) {
+      if (!mounted) return false;
+      setState(() {
+        _reportError = error.toString().replaceFirst('Exception: ', '');
+        _isGeneratingReport = false;
+      });
+      _showMessage('Laporan gagal dibuat: $_reportError');
+      return false;
+    }
+  }
+
+  bool _isWithinReportPeriod(DateTime date) {
+    final start = _reportStart;
+    final end = _reportEnd;
+    final afterStart =
+        start == null ||
+        !date.isBefore(DateTime(start.year, start.month, start.day));
+    final beforeEnd =
+        end == null || !date.isAfter(DateTime(end.year, end.month, end.day));
+    return afterStart && beforeEnd;
+  }
+
+  Future<void> _showPrintPreview() async {
+    final matchesAppliedPeriod =
+        _generatedReport != null &&
+        _generatedReport!.periodeAwal == _isoDate(_draftReportStart!) &&
+        _generatedReport!.periodeAkhir == _isoDate(_draftReportEnd!);
+    if (!matchesAppliedPeriod && !await _generateReport()) return;
+    if (!mounted || _generatedReport == null) return;
+    final report = _generatedReport!;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Pratinjau Laporan'),
+        content: Text(
+          'Laporan Posyandu\nPeriode: ${report.periodeAwal} - ${report.periodeAkhir}\nID laporan: ${report.idLaporan}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+    );
+  }
+
+  String _age(DateTime birthDate) {
+    final now = DateTime.now();
+    var months = (now.year - birthDate.year) * 12 + now.month - birthDate.month;
+    if (now.day < birthDate.day) months--;
+    if (months < 12) return '$months Bulan';
+    final years = months ~/ 12;
+    final remainingMonths = months % 12;
+    if (remainingMonths == 0) return '$years Tahun';
+    return '$years Tahun $remainingMonths Bulan';
+  }
+
+  String _formatDate(DateTime date) =>
+      '${date.day} ${_months[date.month - 1]} ${date.year}';
+
+  String _shortDate(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')} ${_months[date.month - 1].substring(0, 3)} ${date.year}';
+
+  String _longDate(DateTime date) {
+    const weekdays = [
+      'Senin',
+      'Selasa',
+      'Rabu',
+      'Kamis',
+      'Jumat',
+      'Sabtu',
+      'Minggu',
+    ];
+    return '${weekdays[date.weekday - 1]}, ${date.day.toString().padLeft(2, '0')} ${_months[date.month - 1]} ${date.year}';
+  }
+
+  String _monthName(DateTime date) => '${_months[date.month - 1]} ${date.year}';
+
+  String _numericDate(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+
+  String _isoDate(DateTime date) =>
+      '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
+  _ChildRecord _childRecordFromModel(AnakModel child) {
+    final dateOnly = child.tglLahir.split('T').first;
+    return _ChildRecord(
+      nik: child.nikAnak,
+      name: child.namaAnak,
+      birthDate: DateTime.parse(dateOnly),
+      gender: child.jenisKelaminLabel,
+      mother: child.namaIbu ?? '—',
+      father: child.namaAyah,
+    );
+  }
+
+  _ExamRecord _examRecordFromModel(PemeriksaanModel examination) {
+    final dateOnly = examination.tglPeriksa.split('T').first;
+    return _ExamRecord(
+      date: DateTime.parse(dateOnly),
+      nik: examination.nikAnak,
+      name: examination.namaAnak ?? examination.nikAnak,
+      weight: _localizedMeasurement(examination.beratBadan),
+      height: _localizedMeasurement(examination.tinggiBadan),
+      headCircumference: _localizedMeasurement(examination.lingkarKepala),
+    );
+  }
+
+  String _localizedMeasurement(double? value) =>
+      value == null ? '—' : value.toStringAsFixed(1).replaceAll('.', ',');
+
+  DateTime? _parseDate(String value) {
+    final parts = value.split('/');
+    if (parts.length != 3) return null;
+    final day = int.tryParse(parts[0]);
+    final month = int.tryParse(parts[1]);
+    final year = int.tryParse(parts[2]);
+    if (day == null || month == null || year == null) return null;
+    return DateTime(year, month, day);
+  }
+
+  static const List<String> _months = [
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
+  ];
+}
+
+class _ChildRecord {
+  const _ChildRecord({
+    required this.nik,
+    required this.name,
+    required this.birthDate,
+    required this.gender,
+    required this.mother,
+    required this.father,
+  });
+
+  final String nik;
+  final String name;
+  final DateTime birthDate;
+  final String gender;
+  final String mother;
+  final String father;
+}
+
+class _ExamRecord {
+  const _ExamRecord({
+    required this.date,
+    required this.nik,
+    required this.name,
+    required this.weight,
+    required this.height,
+    required this.headCircumference,
+  });
+
+  final DateTime date;
+  final String nik;
+  final String name;
+  final String weight;
+  final String height;
+  final String headCircumference;
+}

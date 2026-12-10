@@ -157,7 +157,7 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
                     const SizedBox(height: 16),
                     ElevatedButton(onPressed: provider.loadBidan, child: const Text('Coba Lagi')),
                   ],
-                ))
+                )))
               else
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -254,7 +254,7 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
                   style: const TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w500)),
             ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -404,8 +404,8 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
             ),
           ],
         ),
-      },
-    ),
+      );
+    },
   );
 
   Widget _buildKonsultasiItem(dynamic konsultasi) {
@@ -428,7 +428,6 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
       'selesai': Colors.blue,
     };
     final color = colorMap[status] ?? Colors.grey;
-    // Fixed: removed const because color is dynamic
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
@@ -438,12 +437,6 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
 
   void _openKonfirmasiDialog(BuildContext context, dynamic konsultasi) {
     final statusLabel = konsultasi['status'];
-    final statusColor = {
-      'menunggu': Colors.orange,
-      'terima': Colors.green,
-      'tolak': Colors.red,
-      'selesai': Colors.blue,
-    }[statusLabel] ?? Colors.grey;
 
     showDialog(
       context: context,
@@ -464,22 +457,20 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
                     Expanded(
                       child: ElevatedButton(
                         onPressed: () {
-                          // TODO: Implement terima konsultasi
                           setState(() => konsultasi['status'] = 'terima');
                         },
-                        child: const Text('Terima'),
                         style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                        child: const Text('Terima'),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: ElevatedButton(
                         onPressed: () {
-                          // TODO: Implement tolak konsultasi
                           setState(() => konsultasi['status'] = 'tolak');
                         },
-                        child: const Text('Tolak'),
                         style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                        child: const Text('Tolak'),
                       ),
                     ),
                   ],
@@ -492,11 +483,10 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
                     Expanded(
                       child: ElevatedButton(
                         onPressed: () {
-                          // TODO: Implement selesaikan konsultasi
                           setState(() => konsultasi['status'] = 'selesai');
                         },
-                        child: const Text('Selesai'),
                         style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
+                        child: const Text('Selesai'),
                       ),
                     ),
                   ],
@@ -535,9 +525,8 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
                 Text(nama, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _textDark)),
                 const SizedBox(height: 4),
                 const Text('Bidan', style: TextStyle(fontSize: 13, color: _textGrey)),
-              ]),
-            }, // close builder block
-          ), // close Consumer
+              ]);
+            }),
             const SizedBox(height: 32),
             SizedBox(
               width: double.infinity, height: 52,
@@ -576,7 +565,8 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
         ),
       ),
     ),
-} // close _DashboardBilanScreenState class
+  );
+}
 
 class _MenuData {
   final IconData icon;

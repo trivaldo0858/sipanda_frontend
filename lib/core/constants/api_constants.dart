@@ -1,9 +1,19 @@
 // lib/core/constants/api_constants.dart
 
+import 'package:flutter/foundation.dart';
+
 class ApiConstants {
   ApiConstants._();
 
-static const String baseUrl = 'http://10.0.2.2:8000/api/v1';
+  static const String _configuredBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+  );
+  static String get baseUrl {
+    if (_configuredBaseUrl.isNotEmpty) return _configuredBaseUrl;
+    return kIsWeb
+        ? 'http://localhost:8000/api/v1'
+        : 'http://10.0.2.2:8000/api/v1';
+  }
 
   // ── Auth ──────────────────────────────────────────────
   static const String loginKader = '/auth/login/posyandu';
