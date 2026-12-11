@@ -23,9 +23,11 @@ class AuthProvider extends ChangeNotifier {
 
   List<PosyanduItem> _posyanduList = [];
   bool _posyanduLoading = false;
+  String? _posyanduError;
 
   List<PosyanduItem> get posyanduList => _posyanduList;
   bool get posyanduLoading => _posyanduLoading;
+  String? get posyanduError => _posyanduError;
 
   // ── Cek session saat app start ────────────────────────
   Future<void> checkSession() async {
@@ -45,13 +47,14 @@ class AuthProvider extends ChangeNotifier {
 
   // ── Load daftar posyandu ──────────────────────────────
   Future<void> loadPosyanduList() async {
-    if (_posyanduList.isNotEmpty) return;
+    if (_posyanduList.isNotEmpty || _posyanduLoading) return;
     _posyanduLoading = true;
+    _posyanduError = null;
     notifyListeners();
     try {
       _posyanduList = await _service.getPosyanduList();
-    } catch (_) {
-      _posyanduList = [];
+    } catch (e) {
+      _posyanduError = e.toString();
     } finally {
       _posyanduLoading = false;
       notifyListeners();
@@ -121,6 +124,7 @@ class AuthProvider extends ChangeNotifier {
     _user = null;
     _status = AuthStatus.unauthenticated;
     _posyanduList = [];
+    _posyanduError = null;
     notifyListeners();
   }
 

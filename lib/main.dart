@@ -14,6 +14,7 @@ import 'features/pemeriksaan/providers/pemeriksaan_provider.dart';
 import 'features/imunisasi/providers/imunisasi_provider.dart';
 import 'features/jadwal/providers/jadwal_provider.dart';
 import 'features/notifikasi/providers/notifikasi_provider.dart';
+import 'features/chatbot/providers/chatbot_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,6 +39,7 @@ class SipandaApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => ImunisasiProvider()),
         ChangeNotifierProvider(create: (_) => JadwalProvider()),
         ChangeNotifierProvider(create: (_) => NotifikasiProvider()),
+        ChangeNotifierProvider(create: (_) => ChatbotProvider()),
       ],
       child: Builder(
         builder: (context) {

@@ -102,8 +102,6 @@ class _LoginScreenState extends State<LoginScreen> {
     if (mounted) {
       if (ok) {
         context.go('/dashboard/kader');
-      } else {
-        _showError(auth.errorMessage ?? 'Login gagal');
       }
     }
   }
@@ -118,8 +116,6 @@ class _LoginScreenState extends State<LoginScreen> {
     if (mounted) {
       if (ok) {
         context.go('/dashboard/bidan');
-      } else {
-        _showError(auth.errorMessage ?? 'Login gagal');
       }
     }
   }
@@ -134,8 +130,6 @@ class _LoginScreenState extends State<LoginScreen> {
     if (mounted) {
       if (ok) {
         context.go('/dashboard/ortu');
-      } else {
-        _showError(auth.errorMessage ?? 'Login gagal');
       }
     }
   }
@@ -330,6 +324,27 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 6),
             auth.posyanduLoading
                 ? _loadingBox()
+                : auth.posyanduList.isEmpty
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        auth.posyanduError ?? 'Daftar Posyandu belum tersedia.',
+                        style: const TextStyle(
+                          color: Color(0xFFDC3545),
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: auth.posyanduLoading
+                            ? null
+                            : auth.loadPosyanduList,
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: const Text('Muat ulang daftar Posyandu'),
+                      ),
+                    ],
+                  )
                 : DropdownButtonFormField<PosyanduItem>(
                     initialValue: _selectedPosyandu,
                     hint: const Text(
@@ -378,6 +393,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
             ),
+            if (auth.errorMessage != null) ...[
+              const SizedBox(height: 16),
+              _buildAuthError(auth.errorMessage!),
+            ],
             const SizedBox(height: 24),
             _submitButton('Masuk', auth.isLoading, _loginKader),
           ],
@@ -431,6 +450,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
             ),
+            if (auth.errorMessage != null) ...[
+              const SizedBox(height: 16),
+              _buildAuthError(auth.errorMessage!),
+            ],
             const SizedBox(height: 24),
             _submitButton('Masuk', auth.isLoading, _loginBidan),
           ],

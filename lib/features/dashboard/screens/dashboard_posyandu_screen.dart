@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
-
 import '../../auth/providers/auth_provider.dart';
 import '../../anak/models/anak_model.dart';
 import '../../anak/providers/anak_provider.dart';
@@ -542,21 +540,6 @@ class _DashboardPosyanduScreenState extends State<DashboardPosyanduScreen> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            OutlinedButton.icon(
-              onPressed: () => _showMessage(
-                'Endpoint unduh template belum tersedia di API.',
-              ),
-              icon: const Icon(Icons.download_outlined, size: 18),
-              label: const Text('Unduh Template'),
-              style: _outlineButtonStyle(),
-            ),
-            OutlinedButton.icon(
-              onPressed: () =>
-                  _showMessage('Endpoint impor Excel belum tersedia di API.'),
-              icon: const Icon(Icons.upload_file_rounded, size: 18),
-              label: const Text('Import Excel'),
-              style: _outlineButtonStyle(color: _primary),
-            ),
             FilledButton.icon(
               onPressed: () => _editChild(),
               icon: const Icon(Icons.add_rounded, size: 19),
@@ -1084,18 +1067,6 @@ class _DashboardPosyanduScreenState extends State<DashboardPosyanduScreen> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            OutlinedButton.icon(
-              onPressed: _sendWhatsappReminder,
-              icon: const Icon(Icons.chat_rounded, size: 18),
-              label: const Text('Kirim Pengingat WhatsApp'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF16A34A),
-                side: const BorderSide(color: Color(0xFF16A34A)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
             FilledButton.icon(
               onPressed: _addAgenda,
               icon: const Icon(Icons.add_rounded, size: 18),
@@ -2490,18 +2461,6 @@ class _DashboardPosyanduScreenState extends State<DashboardPosyanduScreen> {
       _calendarMonth = DateTime(_selectedDay.year, _selectedDay.month);
     });
     _showMessage(provider.successMessage ?? 'Jadwal berhasil disimpan.');
-  }
-
-  Future<void> _sendWhatsappReminder() async {
-    final message =
-        'Pengingat kegiatan Posyandu pada ${_longDate(_selectedDay)}.';
-    final uri = Uri.parse(
-      'https://wa.me/?text=${Uri.encodeComponent(message)}',
-    );
-    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!opened && mounted) {
-      _showMessage('WhatsApp tidak dapat dibuka pada perangkat ini.');
-    }
   }
 
   Future<bool> _generateReport() async {

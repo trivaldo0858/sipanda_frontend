@@ -37,14 +37,17 @@ class AppRouter {
         await authProvider.checkSession();
         final isLoggedIn = authProvider.isAuthenticated;
         final isLoginPage = state.matchedLocation == '/login';
-        final role = authProvider.user?.role;
+        final role = authProvider.user?.role.toLowerCase().replaceAll(
+          RegExp(r'[\s_-]'),
+          '',
+        );
 
         if (!isLoggedIn && !isLoginPage) return '/login';
         if (isLoggedIn && isLoginPage) {
           return switch (role) {
-            'Kader' || 'Posyandu' => '/dashboard/kader',
-            'Bidan' => '/dashboard/bidan',
-            'OrangTua' => '/dashboard/ortu',
+            'kader' || 'posyandu' || 'kaderposyandu' => '/dashboard/kader',
+            'bidan' => '/dashboard/bidan',
+            'orangtua' || 'ortu' => '/dashboard/ortu',
             _ => '/login',
           };
         }

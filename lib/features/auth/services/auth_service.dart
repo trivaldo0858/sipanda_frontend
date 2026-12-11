@@ -16,11 +16,32 @@ class AuthService {
   Future<List<PosyanduItem>> getPosyanduList() async {
     try {
       final res = await _dio.get(ApiConstants.posyanduList);
-      final List data = res.data['data'] as List;
-      return data.map((e) => PosyanduItem.fromJson(e)).toList();
+      final response = _asMap(res.data);
+      final payload = response['data'] ?? response['posyandu'];
+      final records = res.data is List
+          ? res.data
+          : payload is Map
+          ? payload['data'] ?? payload['posyandu']
+          : payload;
+      if (records is! List) {
+        throw const FormatException(
+          'Format daftar Posyandu dari server tidak valid.',
+        );
+      }
+      return records
+          .map((item) => PosyanduItem.fromJson(_asMap(item)))
+          .toList();
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
     }
+  }
+
+  Map<String, dynamic> _asMap(dynamic value) {
+    if (value is Map<String, dynamic>) return value;
+    if (value is Map) {
+      return value.map((key, item) => MapEntry(key.toString(), item));
+    }
+    return <String, dynamic>{};
   }
 
   Future<AuthUser> loginKader({
@@ -34,7 +55,7 @@ class AuthService {
       );
 
       final data = res.data['data'] as Map<String, dynamic>;
-      final user = AuthUser.fromLoginResponse(data);
+      final user = AuthUser.fromLoginResponse(data, defaultRole: 'Posyandu');
 
       await _saveSession(user);
       return user;
@@ -54,7 +75,7 @@ class AuthService {
         data: {'username': username, 'password': password},
       );
       final data = res.data['data'] as Map<String, dynamic>;
-      final user = AuthUser.fromLoginResponse(data);
+      final user = AuthUser.fromLoginResponse(data, defaultRole: 'Bidan');
       await _saveSession(user);
       return user;
     } on DioException catch (e) {

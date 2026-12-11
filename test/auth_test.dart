@@ -25,6 +25,9 @@ class _FakeAuthService extends AuthService {
   }) {
     return loginCallback(nikAnak, tglLahir);
   }
+
+  @override
+  Future<List<PosyanduItem>> getPosyanduList() async => [];
 }
 
 AuthUser _user() => AuthUser(
@@ -41,16 +44,64 @@ AuthUser _user() => AuthUser(
 );
 
 void main() {
+  group('Auth role handling', () {
+    test('recognizes role names returned with different casing or spacing', () {
+      final bidan = AuthUser(idUser: 1, role: 'bIdAn');
+      final kader = AuthUser(idUser: 2, role: 'Kader Posyandu');
+      final orangTua = AuthUser(idUser: 3, role: 'Orang Tua');
+
+      expect(bidan.isBidan, isTrue);
+      expect(kader.isKader, isTrue);
+      expect(orangTua.isOrangTua, isTrue);
+    });
+
+    test('uses the login endpoint role when API response omits role', () {
+      final user = AuthUser.fromLoginResponse({
+        'id_user': 1,
+        'token': 'token',
+      }, defaultRole: 'Bidan');
+
+      expect(user.role, 'Bidan');
+      expect(user.isBidan, isTrue);
+    });
+  });
+
+  test('membaca daftar Posyandu dari response berhalaman', () async {
+    final dio = Dio();
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          handler.resolve(
+            Response(
+              requestOptions: options,
+              data: {
+                'data': {
+                  'data': [
+                    {'id_posyandu': '7', 'nama_posyandu': 'Posyandu Mawar'},
+                  ],
+                },
+              },
+            ),
+          );
+        },
+      ),
+    );
+    final service = AuthService(dio: dio);
+
+    final posyanduList = await service.getPosyanduList();
+
+    expect(posyanduList, hasLength(1));
+    expect(posyanduList.single.idPosyandu, 7);
+    expect(posyanduList.single.namaPosyandu, 'Posyandu Mawar');
+  });
+
   group('AuthUser Orang Tua', () {
     test('membaca identitas anak dari response login API', () {
       final user = AuthUser.fromOrangTuaResponse({
         'id_user': 7,
         'token': 'token-orang-tua',
         'role': 'OrangTua',
-        'profil': {
-          'nama_ibu': 'Ibu SIPANDA',
-          'alamat': 'Indramayu',
-        },
+        'profil': {'nama_ibu': 'Ibu SIPANDA', 'alamat': 'Indramayu'},
         'anak_login': {
           'nik_anak': '3201234567890123',
           'nama_anak': 'Anak SIPANDA',
@@ -188,6 +239,31 @@ void main() {
 
     expect(find.text('NIK anak wajib diisi.'), findsOneWidget);
     expect(find.text('Tanggal lahir anak wajib diisi.'), findsOneWidget);
+  });
+
+  testWidgets('role Posyandu dan Bidan membuka form login masing-masing', (
+    WidgetTester tester,
+  ) async {
+    final provider = AuthProvider(
+      service: _FakeAuthService((_, _) async => _user()),
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: provider,
+        child: const MaterialApp(home: LoginScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Posyandu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Login Posyandu'), findsOneWidget);
+    expect(find.text('Daftar Posyandu belum tersedia.'), findsOneWidget);
+
+    await tester.tap(find.text('Bidan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Login Bidan'), findsOneWidget);
+    expect(find.text('Username'), findsOneWidget);
   });
 
   testWidgets('menavigasi ke dashboard setelah login berhasil', (

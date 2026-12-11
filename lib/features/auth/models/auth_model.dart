@@ -16,13 +16,23 @@ class PosyanduItem {
     required this.kabupatenKota,
   });
 
-  factory PosyanduItem.fromJson(Map<String, dynamic> json) => PosyanduItem(
-    idPosyandu: json['id_posyandu'] as int,
-    namaPosyandu: json['nama_posyandu'] as String,
-    desaKelurahan: json['desa_kelurahan'] as String? ?? '',
-    kecamatan: json['kecamatan'] as String? ?? '',
-    kabupatenKota: json['kabupaten_kota'] as String? ?? '',
-  );
+  factory PosyanduItem.fromJson(Map<String, dynamic> json) {
+    final id = json['id_posyandu'] ?? json['id'];
+    final nama = json['nama_posyandu'] ?? json['nama'];
+    if (id is! num && int.tryParse('$id') == null) {
+      throw const FormatException('ID Posyandu tidak valid.');
+    }
+    if (nama is! String || nama.trim().isEmpty) {
+      throw const FormatException('Nama Posyandu tidak tersedia.');
+    }
+    return PosyanduItem(
+      idPosyandu: id is num ? id.toInt() : int.parse('$id'),
+      namaPosyandu: nama,
+      desaKelurahan: json['desa_kelurahan'] as String? ?? '',
+      kecamatan: json['kecamatan'] as String? ?? '',
+      kabupatenKota: json['kabupaten_kota'] as String? ?? '',
+    );
+  }
 }
 
 // ── Model User yang sedang login ──────────────────────────
@@ -79,9 +89,13 @@ class AuthUser {
     this.namaPosyandu,
   });
 
-  bool get isKader => role == 'Kader' || role == 'Posyandu';
-  bool get isBidan => role == 'Bidan';
-  bool get isOrangTua => role == 'OrangTua';
+  String get _normalizedRole =>
+      role.toLowerCase().replaceAll(RegExp(r'[\s_-]'), '');
+
+  bool get isKader =>
+      const {'kader', 'posyandu', 'kaderposyandu'}.contains(_normalizedRole);
+  bool get isBidan => _normalizedRole == 'bidan';
+  bool get isOrangTua => const {'orangtua', 'ortu'}.contains(_normalizedRole);
 
   String get displayName {
     if (isKader) return namaKader ?? namaPosyandu ?? 'Kader';
@@ -91,14 +105,19 @@ class AuthUser {
   }
 
   /// Parse dari response login Kader dan Bidan
-  factory AuthUser.fromLoginResponse(Map<String, dynamic> data) {
+  factory AuthUser.fromLoginResponse(
+    Map<String, dynamic> data, {
+    String? defaultRole,
+  }) {
     final profil = data['profil'] as Map<String, dynamic>?;
     final posyandu =
         (data['posyandu_aktif'] ?? data['posyandu']) as Map<String, dynamic>?;
 
     return AuthUser(
       idUser: data['id_user'] as int,
-      role: data['role'] as String? ?? '',
+      role: (data['role'] as String?)?.trim().isNotEmpty == true
+          ? (data['role'] as String).trim()
+          : defaultRole ?? '',
       token: data['token'] as String?,
       username: data['username'] as String?,
 
