@@ -16,8 +16,8 @@ class AnakService {
         ApiConstants.anak,
         queryParameters: search != null ? {'search': search} : null,
       );
-      final List data = res.data['data']['data'] as List? ??
-          res.data['data'] as List? ?? [];
+      final List data =
+          res.data['data']['data'] as List? ?? res.data['data'] as List? ?? [];
       return data.map((e) => AnakModel.fromJson(e)).toList();
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
@@ -42,21 +42,21 @@ class AnakService {
     required String tglLahir,
     required String jenisKelamin,
     required String namaAyah,
+    required String alamat,
     String? noTelpIbu,
-    String? alamat,
   }) async {
     try {
       final res = await _dio.post(
         ApiConstants.anak,
         data: {
-          'nik_anak':      nikAnak,
-          'nama_anak':     namaAnak,
-          'nama_ibu':      namaIbu,
-          'tgl_lahir':     tglLahir,
+          'nik_anak': nikAnak,
+          'nama_anak': namaAnak,
+          'nama_ibu': namaIbu,
+          'tgl_lahir': tglLahir,
           'jenis_kelamin': jenisKelamin,
-          'nama_ayah':     namaAyah,
-          if (noTelpIbu != null) 'no_telp_ibu': noTelpIbu,
-          if (alamat != null) 'alamat': alamat,
+          'nama_ayah': namaAyah,
+          'alamat': alamat,
+          'no_telp_ibu': ?noTelpIbu,
         },
       );
       return AnakModel.fromJson(res.data['data'] as Map<String, dynamic>);
@@ -78,11 +78,11 @@ class AnakService {
       final res = await _dio.put(
         ApiConstants.anakUpdate(nikAnak),
         data: {
-          'nama_anak':     namaAnak,
-          'nama_ibu':      namaIbu,
-          'tgl_lahir':     tglLahir,
+          'nama_anak': namaAnak,
+          'nama_ibu': namaIbu,
+          'tgl_lahir': tglLahir,
           'jenis_kelamin': jenisKelamin,
-          'nama_ayah':     namaAyah,
+          'nama_ayah': namaAyah,
         },
       );
       return AnakModel.fromJson(res.data['data'] as Map<String, dynamic>);

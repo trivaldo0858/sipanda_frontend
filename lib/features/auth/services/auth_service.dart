@@ -91,9 +91,13 @@ class AuthService {
     try {
       final res = await _dio.post(
         ApiConstants.loginOrangTua,
-        data: {'nik_anak': nikAnak, 'tgl_lahir': tglLahir},
+        data: {
+          'nik_anak': nikAnak,
+          'tgl_lahir': _formatBirthDateForApi(tglLahir),
+        },
       );
-      final data = res.data['data'] as Map<String, dynamic>;
+      final response = _asMap(res.data);
+      final data = {...response, ..._asMap(response['data'])};
       final user = AuthUser.fromOrangTuaResponse(data);
       await _saveSession(user);
       return user;
@@ -131,7 +135,7 @@ class AuthService {
     if (token == null || token.isEmpty) return null;
 
     return AuthUser(
-      idUser: prefs.getInt('auth_user_id') ?? 0,
+      idUser: prefs.getInt('auth_user_id'),
       role: prefs.getString('auth_role') ?? '',
       token: token,
       namaBidan: prefs.getString('auth_nama_bidan'),
@@ -179,7 +183,10 @@ class AuthService {
     // Simpan data sesi baru.
     await prefs.setString('auth_token', token);
     await prefs.setString('auth_role', user.role);
-    await prefs.setInt('auth_user_id', user.idUser);
+    await prefs.remove('auth_user_id');
+    if (user.idUser != null) {
+      await prefs.setInt('auth_user_id', user.idUser!);
+    }
 
     // Simpan profil sesuai data yang tersedia.
     if (user.namaBidan != null) {
@@ -255,5 +262,23 @@ class AuthService {
     await prefs.remove('auth_umur_format_anak');
     await prefs.remove('auth_posyandu_id');
     await prefs.remove('auth_nama_posyandu');
+  }
+
+  String _formatBirthDateForApi(String value) {
+    final normalized = value.trim();
+    final displayDate = RegExp(
+      r'^(\d{2})/(\d{2})/(\d{4})$',
+    ).firstMatch(normalized);
+    if (displayDate != null) {
+      return '${displayDate.group(3)}-${displayDate.group(2)}-${displayDate.group(1)}';
+    }
+
+    final date = DateTime.tryParse(normalized);
+    if (date == null) {
+      throw const FormatException('Format tanggal lahir tidak valid.');
+    }
+    return '${date.year}-'
+        '${date.month.toString().padLeft(2, '0')}-'
+        '${date.day.toString().padLeft(2, '0')}';
   }
 }

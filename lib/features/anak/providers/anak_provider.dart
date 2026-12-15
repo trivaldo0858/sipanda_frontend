@@ -57,8 +57,8 @@ class AnakProvider extends ChangeNotifier {
     required String tglLahir,
     required String jenisKelamin,
     required String namaAyah,
+    required String alamat,
     String? noTelpIbu,
-    String? alamat,
   }) async {
     _status = AnakStatus.saving;
     _errorMessage = null;
@@ -73,8 +73,8 @@ class AnakProvider extends ChangeNotifier {
         tglLahir: tglLahir,
         jenisKelamin: jenisKelamin,
         namaAyah: namaAyah,
-        noTelpIbu: noTelpIbu,
         alamat: alamat,
+        noTelpIbu: noTelpIbu,
       );
 
       _anakList.insert(0, anak);

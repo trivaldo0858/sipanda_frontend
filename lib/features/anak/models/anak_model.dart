@@ -42,7 +42,7 @@ class AnakModel {
       namaAyah: json['nama_ayah'] as String? ?? '',
       namaIbu: json['nama_ibu'] as String? ?? orangTua?['nama_ibu'] as String?,
       noTelp: orangTua?['no_telp'] as String?,
-      alamat: orangTua?['alamat'] as String?,
+      alamat: json['alamat'] as String? ?? orangTua?['alamat'] as String? ?? '',
       umurBulan: json['umur_bulan'] as int?,
       umurFormat: json['umur_format'] as String?,
       namaPosyandu: posyandu?['nama_posyandu'] as String?,

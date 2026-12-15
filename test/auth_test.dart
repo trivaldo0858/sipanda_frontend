@@ -112,10 +112,30 @@ void main() {
         },
       });
 
-      expect(user.role, 'OrangTua');
+      expect(user.role, 'orang_tua');
       expect(user.nikAnak, '3201234567890123');
       expect(user.namaAnak, 'Anak SIPANDA');
       expect(user.tglLahirAnak, '2022-01-02');
+    });
+
+    test('membaca response bersarang tanpa mewajibkan ID user tersedia', () {
+      final user = AuthUser.fromOrangTuaResponse({
+        'user': {'id': null},
+        'anak': {
+          'id_anak': 21,
+          'nik_anak': '3201234567890123',
+          'nama_anak': 'Anak SIPANDA',
+          'tanggal_lahir': '2022-01-02',
+          'umur_bulan': '46',
+        },
+        'orang_tua': {'nama_ibu': 'Ibu SIPANDA', 'alamat': 'Indramayu'},
+      });
+
+      expect(user.idUser, isNull);
+      expect(user.role, 'orang_tua');
+      expect(user.nikAnak, '3201234567890123');
+      expect(user.namaIbu, 'Ibu SIPANDA');
+      expect(user.umurBulanAnak, 46);
     });
   });
 
@@ -218,6 +238,54 @@ void main() {
       'tgl_lahir': '2022-01-02',
     });
   });
+
+  test(
+    'menormalisasi tanggal dan menyimpan sesi response Orang Tua bersarang',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final dio = Dio();
+      RequestOptions? capturedRequest;
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            capturedRequest = options;
+            handler.resolve(
+              Response(
+                requestOptions: options,
+                data: {
+                  'success': true,
+                  'token': 'token-orang-tua',
+                  'data': {
+                    'user': {'id': null},
+                    'anak': {
+                      'id_anak': 21,
+                      'nik_anak': '3201234567890123',
+                      'nama_anak': 'Anak SIPANDA',
+                      'tanggal_lahir': '2025-02-10',
+                      'umur_bulan': '22',
+                    },
+                    'orang_tua': {'nama_ibu': 'Ibu SIPANDA'},
+                  },
+                },
+              ),
+            );
+          },
+        ),
+      );
+
+      final user = await AuthService(
+        dio: dio,
+      ).loginOrangTua(nikAnak: '3201234567890123', tglLahir: '10/02/2025');
+      final prefs = await SharedPreferences.getInstance();
+
+      expect(capturedRequest?.data['tgl_lahir'], '2025-02-10');
+      expect(user.idUser, isNull);
+      expect(prefs.getString('auth_token'), 'token-orang-tua');
+      expect(prefs.getString('auth_role'), 'orang_tua');
+      expect(prefs.getInt('auth_user_id'), isNull);
+      expect(prefs.getString('auth_nik_anak'), '3201234567890123');
+    },
+  );
 
   testWidgets('memvalidasi NIK dan tanggal lahir sesuai website', (
     WidgetTester tester,

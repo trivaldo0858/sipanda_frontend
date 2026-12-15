@@ -109,9 +109,7 @@ class _FormTambahAnakScreenState extends State<FormTambahAnakScreen> {
         tglLahir: _tglFormatted,
         jenisKelamin: _jenisKelamin,
         namaAyah: _namaAyahCtrl.text.trim(),
-        alamat: _alamatCtrl.text.trim().isEmpty
-            ? null
-            : _alamatCtrl.text.trim(),
+        alamat: _alamatCtrl.text.trim(),
       );
     }
     if (mounted) {
@@ -432,6 +430,10 @@ class _FormTambahAnakScreenState extends State<FormTambahAnakScreen> {
                               _alamatCtrl,
                               'Jl. Merpati No. 12, RT 05/RW 02...',
                               maxLines: 3,
+                              validator: (v) =>
+                                  !isEditMode && (v == null || v.trim().isEmpty)
+                                  ? 'Alamat wajib diisi'
+                                  : null,
                             ),
                           ],
                         ),

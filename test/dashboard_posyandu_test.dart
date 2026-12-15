@@ -8,6 +8,7 @@ import 'package:sipanda_app/features/anak/providers/anak_provider.dart';
 import 'package:sipanda_app/features/dashboard/screens/dashboard_posyandu_screen.dart';
 import 'package:sipanda_app/features/dashboard/providers/dashboard_provider.dart';
 import 'package:sipanda_app/features/imunisasi/providers/imunisasi_provider.dart';
+import 'package:sipanda_app/features/jadwal/models/jadwal_model.dart';
 import 'package:sipanda_app/features/jadwal/providers/jadwal_provider.dart';
 import 'package:sipanda_app/features/pemeriksaan/models/pemeriksaan_model.dart';
 import 'package:sipanda_app/features/pemeriksaan/providers/pemeriksaan_provider.dart';
@@ -15,7 +16,10 @@ import 'package:sipanda_app/features/pemeriksaan/providers/pemeriksaan_provider.
 void main() {
   setUpAll(ApiClient.instance.init);
 
-  Widget createApp() {
+  Widget createApp({
+    List<JadwalModel> agendas = const [],
+    bool imunisasiError = false,
+  }) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
@@ -29,15 +33,68 @@ void main() {
           create: (_) => _FakePemeriksaanProvider(),
         ),
         ChangeNotifierProvider<JadwalProvider>(
-          create: (_) => _FakeJadwalProvider(),
+          create: (_) => _FakeJadwalProvider(agendas),
         ),
         ChangeNotifierProvider<ImunisasiProvider>(
-          create: (_) => _FakeImunisasiProvider(),
+          create: (_) => _FakeImunisasiProvider(imunisasiError),
         ),
       ],
       child: const MaterialApp(home: DashboardPosyanduScreen()),
     );
   }
+
+  testWidgets('Posyandu dashboard shows upcoming schedule agendas', (
+    tester,
+  ) async {
+    final date = DateTime.now();
+    final agenda = JadwalModel(
+      idJadwal: 1,
+      tglKegiatan:
+          '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+      lokasi: 'Balai RW',
+      agenda: 'Imunisasi Bulanan',
+    );
+
+    await tester.pumpWidget(createApp(agendas: [agenda]));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Imunisasi Bulanan'), findsOneWidget);
+    expect(find.textContaining('Balai RW'), findsOneWidget);
+
+    await tester.tap(find.text('Jadwal').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('DETAIL AGENDA TERPILIH'), findsOneWidget);
+    expect(find.text('Sesi Pelayanan: Imunisasi Bulanan'), findsOneWidget);
+    expect(find.text('Hari ini'), findsOneWidget);
+    expect(find.text('Bagikan Jadwal'), findsOneWidget);
+  });
+
+  test('a date-only schedule for today remains upcoming', () {
+    final today = DateTime.now();
+    final schedule = JadwalModel(
+      idJadwal: 2,
+      tglKegiatan:
+          '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}',
+      lokasi: 'Balai RW',
+    );
+
+    expect(schedule.isUpcoming, isTrue);
+    expect(schedule.isPast, isFalse);
+  });
+
+  testWidgets('Posyandu schedule hides raw imunisasi SQL errors', (
+    tester,
+  ) async {
+    await tester.pumpWidget(createApp(imunisasiError: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Jadwal').last);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('SQLSTATE'), findsNothing);
+    expect(find.textContaining('Imunisasi gagal dimuat'), findsNothing);
+    expect(find.text('Data imunisasi belum tersedia.'), findsOneWidget);
+  });
 
   testWidgets('Posyandu tabs filter children and save a weighing record', (
     tester,
@@ -83,7 +140,9 @@ void main() {
     await tester.tap(find.text('Simpan penimbangan'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Riwayat hari ini (1)'), findsOneWidget);
+    expect(find.text('Riwayat Penimbangan Terbaru'), findsOneWidget);
+    expect(find.text('12.5 kg'), findsOneWidget);
+    expect(find.text('85.0 cm'), findsOneWidget);
     expect(find.text('Pemeriksaan berhasil dicatat.'), findsOneWidget);
   });
 }
@@ -146,11 +205,34 @@ class _FakeDashboardProvider extends DashboardProvider {
 }
 
 class _FakeJadwalProvider extends JadwalProvider {
+  _FakeJadwalProvider(this._agendas);
+
+  final List<JadwalModel> _agendas;
+
+  @override
+  List<JadwalModel> get list => _agendas;
+
+  @override
+  List<JadwalModel> get upcoming => List.of(_agendas);
+
   @override
   Future<void> loadList({String? filter}) async {}
 }
 
 class _FakeImunisasiProvider extends ImunisasiProvider {
+  _FakeImunisasiProvider(this._hasError);
+
+  final bool _hasError;
+
+  @override
+  ImunisasiStatus get status =>
+      _hasError ? ImunisasiStatus.error : super.status;
+
+  @override
+  String? get errorMessage => _hasError
+      ? "SQLSTATE[42S22]: Unknown column 'id_posyandu'"
+      : super.errorMessage;
+
   @override
   Future<void> loadList() async {}
 }
