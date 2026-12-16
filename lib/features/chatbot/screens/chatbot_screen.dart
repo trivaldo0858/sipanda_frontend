@@ -218,16 +218,25 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                 tooltip: 'Riwayat percakapan',
                 onPressed: () => _showHistory(context),
                 icon: const Icon(Icons.history_rounded, color: Colors.white),
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                padding: const EdgeInsets.all(6),
               ),
               IconButton(
                 tooltip: 'Cari riwayat',
                 onPressed: () => _showSearch(context),
                 icon: const Icon(Icons.search_rounded, color: Colors.white),
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                padding: const EdgeInsets.all(6),
               ),
               IconButton(
                 tooltip: 'Tutup Chatbot',
                 onPressed: widget.onClose,
                 icon: const Icon(Icons.close_rounded, color: Colors.white),
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                padding: const EdgeInsets.all(6),
               ),
             ],
           ),
@@ -1152,35 +1161,39 @@ class _MessageBubble extends StatelessWidget {
         ? const Color(0xFFEAF8F0)
         : Colors.white;
     final foreground = isParent ? Colors.white : const Color(0xFF172B4D);
-    final maxWidth = (MediaQuery.sizeOf(context).width * .82)
-        .clamp(220.0, 340.0)
-        .toDouble();
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        mainAxisAlignment: isParent
-            ? MainAxisAlignment.end
-            : MainAxisAlignment.start,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          if (!isParent) ...[
-            isBidan
-                ? const CircleAvatar(
-                    radius: 15,
-                    backgroundColor: Color(0xFFEAF8F0),
-                    child: Icon(
-                      Icons.support_agent_rounded,
-                      color: Color(0xFF16794C),
-                      size: 18,
-                    ),
-                  )
-                : const _ChatbotAvatar(size: 30),
-            const SizedBox(width: 8),
-          ],
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: maxWidth),
-            child: Container(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final bubbleMaxWidth = (constraints.maxWidth * 0.78)
+              .clamp(160.0, 340.0)
+              .toDouble();
+
+          return Row(
+            mainAxisAlignment: isParent
+                ? MainAxisAlignment.end
+                : MainAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (!isParent) ...[
+                isBidan
+                    ? const CircleAvatar(
+                        radius: 15,
+                        backgroundColor: Color(0xFFEAF8F0),
+                        child: Icon(
+                          Icons.support_agent_rounded,
+                          color: Color(0xFF16794C),
+                          size: 18,
+                        ),
+                      )
+                    : const _ChatbotAvatar(size: 30),
+                const SizedBox(width: 8),
+              ],
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: bubbleMaxWidth),
+                  child: Container(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
               decoration: BoxDecoration(
                 color: background,
@@ -1238,7 +1251,10 @@ class _MessageBubble extends StatelessWidget {
               ),
             ),
           ),
-        ],
+        ),
+      ],
+    );
+        },
       ),
     );
   }

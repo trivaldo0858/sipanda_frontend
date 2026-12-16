@@ -72,6 +72,19 @@ class ApiConstants {
   static String laporanExportPdf(int id) => '/laporan/$id/export-pdf';
   static String laporanExportExcel(int id) => '/laporan/$id/export-excel';
 
+  // ── Bidan ──────────────────────────────────────────────
+  static const String bidanPosyandu = '/bidan/posyandu';
+  static const String bidanKonsultasi = '/bidan/konsultasi';
+  static String bidanKonsultasiDetail(int id) => '/bidan/konsultasi/$id';
+  static String bidanKonsultasiAccept(int id) =>
+      '/bidan/konsultasi/$id/accept';
+  static String bidanKonsultasiSend(int id) => '/bidan/konsultasi/$id/send';
+  static String bidanKonsultasiEnd(int id) => '/bidan/konsultasi/$id/end';
+  static String bidanKonsultasiMessages(int id) =>
+      '/bidan/konsultasi/$id/messages';
+  static String bidanKonsultasiAttachment(int id, int attachmentId) =>
+      '/bidan/konsultasi/$id/attachment/$attachmentId';
+
   // ── Chatbot Orang Tua ──────────────────────────────────
   static const String chatbotBootstrap = '/chatbot/bootstrap';
   static const String chatbotSend = '/chatbot/send';

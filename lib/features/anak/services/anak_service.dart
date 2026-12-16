@@ -4,21 +4,36 @@ import 'package:dio/dio.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/constants/api_constants.dart';
+import '../../auth/models/auth_model.dart';
 import '../models/anak_model.dart';
 
 class AnakService {
   final Dio _dio = ApiClient.instance.dio;
 
   // ── GET LIST ANAK ─────────────────────────────────────
-  Future<List<AnakModel>> getAnakList({String? search}) async {
+  Future<List<AnakModel>> getAnakList({String? search, int? idPosyandu}) async {
     try {
       final res = await _dio.get(
         ApiConstants.anak,
-        queryParameters: search != null ? {'search': search} : null,
+        queryParameters: {
+          if (search != null) 'search': search,
+          if (idPosyandu != null) 'id_posyandu': idPosyandu,
+        },
       );
       final List data =
           res.data['data']['data'] as List? ?? res.data['data'] as List? ?? [];
       return data.map((e) => AnakModel.fromJson(e)).toList();
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  // ── GET POSYANDU BINAAN BIDAN ─────────────────────────
+  Future<List<PosyanduItem>> getBidanPosyandu() async {
+    try {
+      final res = await _dio.get(ApiConstants.bidanPosyandu);
+      final List data = res.data['data'] as List? ?? [];
+      return data.map((e) => PosyanduItem.fromJson(e)).toList();
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
     }

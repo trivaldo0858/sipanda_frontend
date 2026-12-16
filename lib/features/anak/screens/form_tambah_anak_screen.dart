@@ -43,7 +43,10 @@ class _FormTambahAnakScreenState extends State<FormTambahAnakScreen> {
       _namaAyahCtrl.text = a.namaAyah;
       _alamatCtrl.text = a.alamat ?? '';
       _jenisKelamin = a.jenisKelamin;
-      _tglLahir = DateTime.tryParse(a.tglLahir);
+      final parsedTgl = DateTime.tryParse(a.tglLahir);
+      _tglLahir = parsedTgl == null
+          ? null
+          : (parsedTgl.isUtc ? parsedTgl.toLocal() : parsedTgl);
     }
   }
 

@@ -16,7 +16,8 @@ class ProfilAnakScreen extends StatelessWidget {
     final String umurAnak = dataAnakAsli['umur_format'] ?? 'Umur belum diisi';
     final String nik = dataAnakAsli['nik'] ?? '-';
     final String jenisKelamin = dataAnakAsli['jenis_kelamin'] ?? 'Laki-laki';
-    final String tanggalLahir = dataAnakAsli['tanggal_lahir'] ?? '-';
+    final String tanggalLahir =
+        _formatTanggal(dataAnakAsli['tanggal_lahir'] ?? '-');
     final orangTua = dataAnakAsli['orang_tua'] as Map<String, dynamic>?;
     final String namaIbu = _capitalizeTitle(
       dataAnakAsli['nama_ibu'] ?? orangTua?['nama_ibu'] ?? '-',
@@ -341,5 +342,17 @@ class ProfilAnakScreen extends StatelessWidget {
           return '${item[0].toUpperCase()}${item.substring(1).toLowerCase()}';
         })
         .join(' ');
+  }
+
+  static String _formatTanggal(String value) {
+    if (value == '-' || value.trim().isEmpty) return '-';
+    try {
+      final dt = DateTime.parse(value);
+      final local = dt.isUtc ? dt.toLocal() : dt;
+      return '${local.day.toString().padLeft(2, '0')}/'
+          '${local.month.toString().padLeft(2, '0')}/${local.year}';
+    } catch (_) {
+      return value;
+    }
   }
 }

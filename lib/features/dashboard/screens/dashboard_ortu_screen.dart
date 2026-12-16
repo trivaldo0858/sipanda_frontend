@@ -32,7 +32,8 @@ const _namaBulanIndonesia = [
 
 String _formatTanggalIndonesia(String tanggal, {bool bulanPanjang = false}) {
   try {
-    final date = DateTime.parse(tanggal);
+    final parsed = DateTime.parse(tanggal);
+    final date = parsed.isUtc ? parsed.toLocal() : parsed;
     final bulan = _namaBulanIndonesia[date.month - 1];
     final namaBulan = bulanPanjang ? bulan : bulan.substring(0, 3);
     return '${date.day} $namaBulan ${date.year}';
@@ -1034,7 +1035,8 @@ class _DashboardOrtuScreenState extends State<DashboardOrtuScreen> {
 
   DateTime? _parseDate(String value) {
     try {
-      return DateTime.parse(value);
+      final parsed = DateTime.parse(value);
+      return parsed.isUtc ? parsed.toLocal() : parsed;
     } catch (_) {
       return null;
     }
@@ -1402,7 +1404,8 @@ class _DashboardOrtuScreenState extends State<DashboardOrtuScreen> {
   Widget _buildJadwalCard(JadwalTerdekat jadwal) {
     DateTime? dt;
     try {
-      dt = DateTime.parse(jadwal.tglKegiatan);
+      final parsed = DateTime.parse(jadwal.tglKegiatan);
+      dt = parsed.isUtc ? parsed.toLocal() : parsed;
     } catch (_) {}
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -2576,7 +2579,8 @@ class _GrafikPertumbuhan extends StatelessWidget {
         .toList();
     final labels = pemeriksaan.map((p) {
       try {
-        final dt = DateTime.parse(p.tglPeriksa);
+        final parsed = DateTime.parse(p.tglPeriksa);
+        final dt = parsed.isUtc ? parsed.toLocal() : parsed;
         return '${dt.month}/${dt.year.toString().substring(2)}';
       } catch (_) {
         return '';
