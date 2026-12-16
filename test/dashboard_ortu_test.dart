@@ -210,10 +210,11 @@ void main() {
 
       // Pre-load anak detail data through provider before pumping widget
       final anakProvider = AnakProvider();
-      await anakProvider.loadAnakDetail('3201234567890123');
-
       final chatbotProvider = _FakeChatbotProvider(service: _FakeChatbotService());
-      await chatbotProvider.load();
+      await tester.runAsync(() async {
+        await anakProvider.loadAnakDetail('3201234567890123');
+        await chatbotProvider.load();
+      });
 
       await tester.binding.setSurfaceSize(const Size(320, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -231,6 +232,8 @@ void main() {
       );
       await tester.pump();
       await tester.pump();
+
+      await tester.tap(find.text('Profil Anak'));
       await tester.pumpAndSettle();
 
       expect(find.text('DATA ANAK'), findsOneWidget);

@@ -14,6 +14,8 @@ class ImunisasiProvider extends ChangeNotifier {
   List<JenisVaksinModel> _jenisVaksin = [];
   String? _errorMessage;
   String? _successMessage;
+  bool _isLoadingJenisVaksin = false;
+  bool _jenisVaksinLoaded = false;
 
   ImunisasiStatus get status => _status;
   List<ImunisasiModel> get list => _list;
@@ -22,25 +24,38 @@ class ImunisasiProvider extends ChangeNotifier {
   String? get successMessage => _successMessage;
   bool get isLoading => _status == ImunisasiStatus.loading;
   bool get isSaving => _status == ImunisasiStatus.saving;
+  bool get isLoadingJenisVaksin => _isLoadingJenisVaksin;
+  bool get jenisVaksinLoaded => _jenisVaksinLoaded;
 
   // ── Load jenis vaksin ──────────────────────────────────
-  Future<void> loadJenisVaksin() async {
-    if (_jenisVaksin.isNotEmpty) return;
+  Future<void> loadJenisVaksin({bool force = false}) async {
+    if (_isLoadingJenisVaksin) return;
+    if (_jenisVaksin.isNotEmpty && !force) return;
+
+    _isLoadingJenisVaksin = true;
+    notifyListeners();
     try {
       _jenisVaksin = await _service.getJenisVaksin();
-      notifyListeners();
+      _jenisVaksinLoaded = true;
     } catch (e) {
       debugPrint('Error load jenis vaksin: $e');
+      _errorMessage = 'Gagal memuat jenis vaksin.';
+    } finally {
+      _isLoadingJenisVaksin = false;
+      notifyListeners();
     }
   }
 
   // ── Load list imunisasi ────────────────────────────────
-  Future<void> loadList() async {
+  Future<void> loadList({String? search, int? idPosyandu}) async {
     _status = ImunisasiStatus.loading;
     _errorMessage = null;
     notifyListeners();
     try {
-      _list = await _service.getList();
+      _list = await _service.getList(
+        search: search,
+        idPosyandu: idPosyandu,
+      );
       _status = ImunisasiStatus.loaded;
     } catch (e) {
       debugPrint('Gagal memuat daftar imunisasi: $e');
@@ -71,6 +86,7 @@ class ImunisasiProvider extends ChangeNotifier {
     required String nikAnak,
     required int idVaksin,
     required String tglPemberian,
+    int? urutanDosis,
     String? catatan,
   }) async {
     _status = ImunisasiStatus.saving;
@@ -82,6 +98,7 @@ class ImunisasiProvider extends ChangeNotifier {
         nikAnak: nikAnak,
         idVaksin: idVaksin,
         tglPemberian: tglPemberian,
+        urutanDosis: urutanDosis,
         catatan: catatan,
       );
       _list.insert(0, imunisasi);

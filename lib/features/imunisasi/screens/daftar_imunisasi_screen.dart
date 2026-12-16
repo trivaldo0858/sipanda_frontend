@@ -1,5 +1,7 @@
 // lib/features/imunisasi/screens/daftar_imunisasi_screen.dart
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/imunisasi_model.dart';
@@ -22,6 +24,7 @@ class _DaftarImunisasiScreenState extends State<DaftarImunisasiScreen> {
   static const Color _inputBg    = Color(0xFFF1F5F9);
 
   String? _searchQuery;
+  Timer? _debounce;
 
   @override
   void initState() {
@@ -31,14 +34,31 @@ class _DaftarImunisasiScreenState extends State<DaftarImunisasiScreen> {
     });
   }
 
-  List<ImunisasiModel> _filteredList(ImunisasiProvider provider) {
-    final list = provider.list;
-    if ((_searchQuery ?? '').isEmpty) {
-      return list;
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _onSearch(String value) {
+    setState(() => _searchQuery = value);
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      if (!mounted) return;
+      context.read<ImunisasiProvider>().loadList(
+        search: value.isEmpty ? null : value,
+      );
+    });
+  }
+
+  String _formatTanggal(String tgl) {
+    try {
+      final dt = DateTime.parse(tgl);
+      return '${dt.day.toString().padLeft(2, '0')}/'
+          '${dt.month.toString().padLeft(2, '0')}/${dt.year}';
+    } catch (_) {
+      return tgl;
     }
-    return list.where((imunisasi) {
-      return (imunisasi.nikAnak ?? '').toLowerCase().contains(_searchQuery!.toLowerCase());
-    }).toList();
   }
 
   Widget _buildImunisasiItem(ImunisasiModel imunisasi) {
@@ -60,43 +80,57 @@ class _DaftarImunisasiScreenState extends State<DaftarImunisasiScreen> {
               color: const Color(0xFFF0EBFF),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.child_care_rounded, color: _primary, size: 20),
+            child: const Icon(Icons.vaccines_outlined,
+                color: _primary, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(imunisasi.namaAnak ?? imunisasi.nikAnak ?? '-',
+                    style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: _textDark)),
+                const SizedBox(height: 2),
                 Text(imunisasi.nikAnak ?? '-',
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: _textDark)),
-                const SizedBox(height: 2),
+                    style: const TextStyle(fontSize: 11, color: _textGrey)),
+                const SizedBox(height: 4),
                 Text(imunisasi.namaVaksin ?? '-',
-                    style: const TextStyle(fontSize: 13, color: _textGrey)),
+                    style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: _textDark)),
                 const SizedBox(height: 2),
-                Text(imunisasi.tglPemberian,
-                    style: const TextStyle(fontSize: 12, color: _textGrey)),
-                const SizedBox(height: 2),
-                imunisasi.catatan != null && imunisasi.catatan!.isNotEmpty
-                    ? Text(imunisasi.catatan!,
-                        style: const TextStyle(fontSize: 11, color: _textGrey, fontStyle: FontStyle.italic))
-                    : const SizedBox.shrink(),
+                Text(
+                  '${_formatTanggal(imunisasi.tglPemberian)}'
+                  '${imunisasi.namaPosyandu != null ? ' • ${imunisasi.namaPosyandu}' : ''}',
+                  style: const TextStyle(fontSize: 12, color: _textGrey),
+                ),
               ],
-            )),
-            const Spacer(),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEAF2FF),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                imunisasi.idVaksin != null ? 'Dosis ${imunisasi.idVaksin}' : '-',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _primary),
-              ),
             ),
-          ],
-        ),
-      );
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF0EBFF),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              imunisasi.urutanDosis != null
+                  ? 'Dosis ${imunisasi.urutanDosis}'
+                  : '-',
+              style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: _primary),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -136,9 +170,9 @@ class _DaftarImunisasiScreenState extends State<DaftarImunisasiScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(
-                  onChanged: (value) => setState(() => _searchQuery = value),
+                  onChanged: _onSearch,
                   decoration: InputDecoration(
-                    hintText: 'Cari NIK anak...',
+                    hintText: 'Cari nama atau NIK anak...',
                     prefixIcon: const Icon(Icons.search, color: _textGrey),
                     filled: true,
                     fillColor: _inputBg,
@@ -166,7 +200,21 @@ class _DaftarImunisasiScreenState extends State<DaftarImunisasiScreen> {
                           ],
                         ),
                       )
-                    : _filteredList(provider).isEmpty
+                    : _searchQuery != null && _searchQuery!.isNotEmpty && provider.list.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.search_off_rounded, size: 48, color: _textGrey),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Tidak ada imunisasi untuk "$_searchQuery"',
+                              style: const TextStyle(fontSize: 13, color: _textGrey),
+                            ),
+                          ],
+                        ),
+                      )
+                    : provider.list.isEmpty
                     ? Center(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -184,10 +232,17 @@ class _DaftarImunisasiScreenState extends State<DaftarImunisasiScreen> {
                           ],
                         ),
                       )
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: _filteredList(provider).length,
-                        itemBuilder: (context, index) => _buildImunisasiItem(_filteredList(provider)[index]),
+                    : RefreshIndicator(
+                        color: _primary,
+                        onRefresh: () => provider.loadList(
+                          search: _searchQuery?.isEmpty == true ? null : _searchQuery,
+                        ),
+                        child: ListView.builder(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: provider.list.length,
+                          itemBuilder: (context, index) =>
+                              _buildImunisasiItem(provider.list[index]),
+                        ),
                       ),
                     ),
                   ],

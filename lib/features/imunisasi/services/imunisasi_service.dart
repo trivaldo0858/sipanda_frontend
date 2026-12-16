@@ -33,9 +33,15 @@ class ImunisasiService {
   }
 
   // ── GET LIST IMUNISASI (semua) ─────────────────────────
-  Future<List<ImunisasiModel>> getList() async {
+  Future<List<ImunisasiModel>> getList({String? search, int? idPosyandu}) async {
     try {
-      final res = await _dio.get(ApiConstants.imunisasi);
+      final res = await _dio.get(
+        ApiConstants.imunisasi,
+        queryParameters: {
+          if (search != null && search.isNotEmpty) 'search': search,
+          if (idPosyandu != null) 'id_posyandu': idPosyandu,
+        },
+      );
       final List data = res.data['data']['data'] as List? ??
           res.data['data'] as List? ?? [];
       return data.map((e) => ImunisasiModel.fromJson(e)).toList();
@@ -49,6 +55,7 @@ class ImunisasiService {
     required String nikAnak,
     required int idVaksin,
     required String tglPemberian,
+    int? urutanDosis,
     String? catatan,
   }) async {
     try {
@@ -58,6 +65,7 @@ class ImunisasiService {
           'nik_anak':      nikAnak,
           'id_vaksin':     idVaksin,
           'tgl_pemberian': tglPemberian,
+          if (urutanDosis != null) 'urutan_dosis': urutanDosis,
           if (catatan != null && catatan.isNotEmpty)
             'catatan': catatan,
         },

@@ -183,7 +183,7 @@ class _FakeAnakProvider extends AnakProvider {
   List<AnakModel> get anakList => _visible;
 
   @override
-  Future<void> loadAnakList({String? search}) async {
+  Future<void> loadAnakList({String? search, int? idPosyandu}) async {
     final query = search?.toLowerCase();
     _visible = query == null
         ? _all
@@ -234,7 +234,7 @@ class _FakeImunisasiProvider extends ImunisasiProvider {
       : super.errorMessage;
 
   @override
-  Future<void> loadList() async {}
+  Future<void> loadList({String? search, int? idPosyandu}) async {}
 }
 
 class _FakePemeriksaanProvider extends PemeriksaanProvider {

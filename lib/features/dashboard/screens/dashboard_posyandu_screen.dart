@@ -404,23 +404,26 @@ class _DashboardPosyanduScreenState extends State<DashboardPosyanduScreen> {
                 ...upcoming
                     .take(3)
                     .map(
-                      (schedule) => ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const CircleAvatar(
-                          backgroundColor: _primaryTint,
-                          child: Icon(
-                            Icons.calendar_month_rounded,
-                            color: _primary,
+                      (schedule) => Material(
+                        type: MaterialType.transparency,
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const CircleAvatar(
+                            backgroundColor: _primaryTint,
+                            child: Icon(
+                              Icons.calendar_month_rounded,
+                              color: _primary,
+                            ),
                           ),
+                          title: Text(
+                            schedule.agenda ?? schedule.lokasi,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          subtitle: Text(
+                            '${_longDate(schedule.tglDateTime)} • ${schedule.lokasi}',
+                          ),
+                          onTap: () => setState(() => _tabIndex = 3),
                         ),
-                        title: Text(
-                          schedule.agenda ?? schedule.lokasi,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        subtitle: Text(
-                          '${_longDate(schedule.tglDateTime)} • ${schedule.lokasi}',
-                        ),
-                        onTap: () => setState(() => _tabIndex = 3),
                       ),
                     ),
             ],
@@ -940,42 +943,45 @@ class _DashboardPosyanduScreenState extends State<DashboardPosyanduScreen> {
                     border: Border.all(color: const Color(0xFFE5E7EB)),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Theme(
-                    data: Theme.of(context).copyWith(
-                      dividerColor: Colors.transparent,
-                      splashColor: _scheduleBlueTint,
-                    ),
-                    child: ExpansionTile(
-                      tilePadding: const EdgeInsets.symmetric(horizontal: 12),
-                      childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                      title: const Text(
-                        'Data tambahan (opsional)',
-                        style: TextStyle(
-                          color: Color(0xFF111827),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                        ),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Theme(
+                      data: Theme.of(context).copyWith(
+                        dividerColor: Colors.transparent,
+                        splashColor: _scheduleBlueTint,
                       ),
-                      children: [
-                        _measurementField(
-                          label: 'Lingkar Kepala',
-                          hint: 'Contoh: 45,0',
-                          suffix: 'cm',
-                          controller: _headController,
-                          required: false,
-                        ),
-                        const SizedBox(height: 10),
-                        _examFieldLabel('Catatan'),
-                        TextFormField(
-                          controller: _noteController,
-                          maxLines: 3,
-                          decoration: _inputDecoration(
-                            hint: 'Catatan tambahan',
-                            borderColor: const Color(0xFFE5E7EB),
-                            focusColor: _scheduleBlue,
+                      child: ExpansionTile(
+                        tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+                        childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                        title: const Text(
+                          'Data tambahan (opsional)',
+                          style: TextStyle(
+                            color: Color(0xFF111827),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                      ],
+                        children: [
+                          _measurementField(
+                            label: 'Lingkar Kepala',
+                            hint: 'Contoh: 45,0',
+                            suffix: 'cm',
+                            controller: _headController,
+                            required: false,
+                          ),
+                          const SizedBox(height: 10),
+                          _examFieldLabel('Catatan'),
+                          TextFormField(
+                            controller: _noteController,
+                            maxLines: 3,
+                            decoration: _inputDecoration(
+                              hint: 'Catatan tambahan',
+                              borderColor: const Color(0xFFE5E7EB),
+                              focusColor: _scheduleBlue,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -1558,27 +1564,30 @@ class _DashboardPosyanduScreenState extends State<DashboardPosyanduScreen> {
                   )
                 else
                   ...monthAgendas.map(
-                    (entry) => ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const CircleAvatar(
-                        backgroundColor: _scheduleBlueTint,
-                        child: Icon(
-                          Icons.event_available,
-                          color: _scheduleBlue,
+                    (entry) => Material(
+                      type: MaterialType.transparency,
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const CircleAvatar(
+                          backgroundColor: _scheduleBlueTint,
+                          child: Icon(
+                            Icons.event_available,
+                            color: _scheduleBlue,
+                          ),
                         ),
+                        title: Text(
+                          entry.agenda ?? entry.lokasi,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(
+                          '${_longDate(entry.tglDateTime)} • ${entry.lokasi}',
+                        ),
+                        onTap: () => setState(() {
+                          _selectedDay = entry.tglDateTime;
+                          _selectedAgendaId = entry.idJadwal;
+                          _showAgendaList = false;
+                        }),
                       ),
-                      title: Text(
-                        entry.agenda ?? entry.lokasi,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: Text(
-                        '${_longDate(entry.tglDateTime)} • ${entry.lokasi}',
-                      ),
-                      onTap: () => setState(() {
-                        _selectedDay = entry.tglDateTime;
-                        _selectedAgendaId = entry.idJadwal;
-                        _showAgendaList = false;
-                      }),
                     ),
                   ),
               ],
@@ -1862,17 +1871,20 @@ class _DashboardPosyanduScreenState extends State<DashboardPosyanduScreen> {
                 )
               else
                 ...selectedImmunizations.map(
-                  (entry) => ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const CircleAvatar(
-                      backgroundColor: _primaryTint,
-                      child: Icon(Icons.vaccines_outlined, color: _primary),
+                  (entry) => Material(
+                    type: MaterialType.transparency,
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const CircleAvatar(
+                        backgroundColor: _primaryTint,
+                        child: Icon(Icons.vaccines_outlined, color: _primary),
+                      ),
+                      title: Text(
+                        entry.namaVaksin ?? 'Imunisasi',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(entry.namaBidan ?? 'Dicatat oleh Bidan'),
                     ),
-                    title: Text(
-                      entry.namaVaksin ?? 'Imunisasi',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Text(entry.namaBidan ?? 'Dicatat oleh Bidan'),
                   ),
                 ),
             ],

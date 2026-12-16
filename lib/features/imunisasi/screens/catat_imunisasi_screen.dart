@@ -27,10 +27,36 @@ class _CatatImunisasiScreenState extends State<CatatImunisasiScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<AnakProvider>().loadAnakList();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final anakProvider = context.read<AnakProvider>();
       context.read<ImunisasiProvider>().loadJenisVaksin();
+      await anakProvider.loadAnakList();
+
+      if (!mounted || widget.nikAnak.isEmpty) return;
+      for (final anak in anakProvider.anakList) {
+        if (anak.nikAnak == widget.nikAnak) {
+          _showInputImunisasi(anak);
+          break;
+        }
+      }
     });
+  }
+
+  String? _filterPosyandu;
+
+  List<AnakModel> _filtered(List<AnakModel> list) {
+    if (_filterPosyandu == null) return list;
+    return list
+        .where((anak) => (anak.namaPosyandu ?? '-') == _filterPosyandu)
+        .toList();
+  }
+
+  List<String> _posyanduNames(List<AnakModel> list) {
+    final names = <String>{};
+    for (final anak in list) {
+      names.add(anak.namaPosyandu ?? '-');
+    }
+    return names.toList()..sort();
   }
 
   void _showInputImunisasi(AnakModel anak) {
@@ -122,19 +148,96 @@ class _CatatImunisasiScreenState extends State<CatatImunisasiScreen> {
                   );
                 }
 
-                return RefreshIndicator(
-                  color: _primary,
-                  onRefresh: () => provider.loadAnakList(),
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: provider.anakList.length,
-                    separatorBuilder: (_, __) =>
-                        const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      final anak = provider.anakList[index];
-                      return _buildAnakTile(anak);
-                    },
-                  ),
+                final posyanduNames = _posyanduNames(provider.anakList);
+                final filtered = _filtered(provider.anakList);
+
+                return Column(
+                  children: [
+                    if (posyanduNames.length > 1)
+                      Container(
+                        margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.apartment_rounded,
+                                color: _textGrey, size: 18),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: DropdownButtonHideUnderline(
+                                child: DropdownButton<String?>(
+                                  value: _filterPosyandu,
+                                  isExpanded: true,
+                                  icon: const Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                      color: _textGrey),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: _textDark,
+                                  ),
+                                  hint: const Text('Semua Posyandu'),
+                                  items: [
+                                    const DropdownMenuItem<String?>(
+                                      value: null,
+                                      child: Text('Semua Posyandu'),
+                                    ),
+                                    ...posyanduNames.map(
+                                      (nama) => DropdownMenuItem<String?>(
+                                        value: nama,
+                                        child: Text(
+                                          nama,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                  onChanged: (value) =>
+                                      setState(() => _filterPosyandu = value),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    Expanded(
+                      child: RefreshIndicator(
+                        color: _primary,
+                        onRefresh: () => provider.loadAnakList(),
+                        child: filtered.isEmpty
+                            ? ListView(
+                                children: const [
+                                  Padding(
+                                    padding: EdgeInsets.all(24),
+                                    child: Center(
+                                      child: Text(
+                                        'Tidak ada balita pada Posyandu ini.',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: _textGrey,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : ListView.separated(
+                                padding: const EdgeInsets.all(16),
+                                itemCount: filtered.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: 10),
+                                itemBuilder: (context, index) {
+                                  final anak = filtered[index];
+                                  return _buildAnakTile(anak);
+                                },
+                              ),
+                      ),
+                    ),
+                  ],
                 );
               },
             ),
@@ -225,6 +328,7 @@ class _ImunisasiBottomSheet extends StatefulWidget {
 class _ImunisasiBottomSheetState
     extends State<_ImunisasiBottomSheet> {
   final _catatanCtrl = TextEditingController();
+  final _urutanDosisCtrl = TextEditingController();
 
   JenisVaksinModel? _selectedVaksin;
   DateTime          _tglPemberian = DateTime.now();
@@ -237,6 +341,7 @@ class _ImunisasiBottomSheetState
   @override
   void dispose() {
     _catatanCtrl.dispose();
+    _urutanDosisCtrl.dispose();
     super.dispose();
   }
 
@@ -283,6 +388,7 @@ class _ImunisasiBottomSheetState
       nikAnak:      widget.anak.nikAnak,
       idVaksin:     _selectedVaksin!.idVaksin,
       tglPemberian: _tglFormatted,
+      urutanDosis:  int.tryParse(_urutanDosisCtrl.text.trim()),
       catatan: _catatanCtrl.text.trim().isEmpty
           ? null
           : _catatanCtrl.text.trim(),
@@ -391,7 +497,7 @@ class _ImunisasiBottomSheetState
                 // ── Pilih Vaksin ───────────────────────
                 _buildLabel('JENIS VAKSIN *'),
                 const SizedBox(height: 8),
-                provider.jenisVaksin.isEmpty
+                provider.isLoadingJenisVaksin
                     ? Container(
                         height: 52,
                         decoration: BoxDecoration(
@@ -406,6 +512,35 @@ class _ImunisasiBottomSheetState
                                 strokeWidth: 2,
                                 color: _primary),
                           ),
+                        ),
+                      )
+                    : provider.jenisVaksin.isEmpty
+                    ? Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF7ED),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFFED7AA)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                'Jenis vaksin belum tersedia.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF9A3412),
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => context
+                                  .read<ImunisasiProvider>()
+                                  .loadJenisVaksin(force: true),
+                              child: const Text('Muat ulang'),
+                            ),
+                          ],
                         ),
                       )
                     : DropdownButtonFormField<JenisVaksinModel>(
@@ -442,6 +577,32 @@ class _ImunisasiBottomSheetState
                         borderRadius: BorderRadius.circular(12),
                         isExpanded: true,
                       ),
+                const SizedBox(height: 16),
+
+                // ── Urutan Dosis ──────────────────────
+                _buildLabel('URUTAN DOSIS (OPSIONAL)'),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _urutanDosisCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    hintText: 'Contoh: 1',
+                    hintStyle: const TextStyle(
+                        color: Color(0xFFCBD5E1)),
+                    filled: true,
+                    fillColor: _inputBg,
+                    contentPadding: const EdgeInsets.all(14),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                          color: _primary, width: 1.5),
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 16),
 
                 // ── Tanggal Pemberian ──────────────────

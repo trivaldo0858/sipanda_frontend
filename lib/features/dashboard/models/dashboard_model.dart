@@ -85,12 +85,22 @@ class DashboardBidan {
   final int imunisasiBulanIni;
   final int pemeriksaanMenungguValidasi;
   final List<AktivitasImunisasi> aktivitasImunisasi;
+  final int totalPosyandu;
+  final int totalAnak;
+  final int totalPemeriksaan;
+  final int totalImunisasi;
+  final List<AktivitasBidan> aktivitasTerbaru;
 
   DashboardBidan({
     required this.balitaPerluImunisasi,
     required this.imunisasiBulanIni,
     required this.pemeriksaanMenungguValidasi,
     required this.aktivitasImunisasi,
+    this.totalPosyandu = 0,
+    this.totalAnak = 0,
+    this.totalPemeriksaan = 0,
+    this.totalImunisasi = 0,
+    this.aktivitasTerbaru = const [],
   });
 
   factory DashboardBidan.fromJson(Map<String, dynamic> json) => DashboardBidan(
@@ -101,7 +111,44 @@ class DashboardBidan {
     aktivitasImunisasi: (json['aktivitas_imunisasi'] as List? ?? [])
         .map((e) => AktivitasImunisasi.fromJson(e))
         .toList(),
+    totalPosyandu: json['total_posyandu'] as int? ?? 0,
+    totalAnak: json['total_anak_binaan'] as int? ?? 0,
+    totalPemeriksaan: json['total_pemeriksaan_binaan'] as int? ?? 0,
+    totalImunisasi: json['total_imunisasi_binaan'] as int? ?? 0,
+    aktivitasTerbaru: (json['aktivitas_terbaru'] as List? ?? [])
+        .map((e) => AktivitasBidan.fromJson(e))
+        .toList(),
   );
+}
+
+/// Aktivitas gabungan pemeriksaan & imunisasi (selaras dashboard web Bidan).
+class AktivitasBidan {
+  final String jenis;
+  final String? nikAnak;
+  final String namaAnak;
+  final String keterangan;
+  final String lokasi;
+  final String? tanggal;
+
+  AktivitasBidan({
+    required this.jenis,
+    this.nikAnak,
+    required this.namaAnak,
+    required this.keterangan,
+    required this.lokasi,
+    this.tanggal,
+  });
+
+  factory AktivitasBidan.fromJson(Map<String, dynamic> json) => AktivitasBidan(
+    jenis: json['jenis'] as String? ?? '-',
+    nikAnak: json['nik_anak'] as String?,
+    namaAnak: json['nama_anak'] as String? ?? '-',
+    keterangan: json['keterangan'] as String? ?? '-',
+    lokasi: json['lokasi'] as String? ?? '-',
+    tanggal: json['tanggal'] as String?,
+  );
+
+  bool get isPemeriksaan => jenis == 'Pemeriksaan';
 }
 
 class AktivitasImunisasi {

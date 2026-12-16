@@ -6,6 +6,10 @@ import 'package:go_router/go_router.dart';
 import '../providers/anak_provider.dart';
 import '../models/anak_model.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../pemeriksaan/providers/pemeriksaan_provider.dart';
+import '../../pemeriksaan/models/pemeriksaan_model.dart';
+import '../../imunisasi/providers/imunisasi_provider.dart';
+import '../../imunisasi/models/imunisasi_model.dart';
 
 class DetailAnakScreen extends StatefulWidget {
   final String nikAnak;
@@ -28,13 +32,16 @@ class _DetailAnakScreenState extends State<DetailAnakScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<AnakProvider>().loadAnakDetail(widget.nikAnak);
+      context.read<PemeriksaanProvider>().loadList(nikAnak: widget.nikAnak);
+      context.read<ImunisasiProvider>().loadRiwayat(widget.nikAnak);
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final role = context.read<AuthProvider>().user?.role ?? '';
-    final isKader = role == 'Kader';
+    final user    = context.read<AuthProvider>().user;
+    final isKader = user?.isKader ?? false;
+    final isBidan = user?.isBidan ?? false;
 
     return Scaffold(
       backgroundColor: _background,
@@ -75,7 +82,11 @@ class _DetailAnakScreenState extends State<DetailAnakScreen> {
                 const SizedBox(height: 16),
                 _buildInfoCard(anak),
                 const SizedBox(height: 16),
-                _buildAksiCard(context, anak, isKader),
+                _buildAksiCard(context, anak, isKader, isBidan),
+                const SizedBox(height: 16),
+                _buildRiwayatPemeriksaan(),
+                const SizedBox(height: 16),
+                _buildRiwayatImunisasi(),
               ],
             ),
           );
@@ -153,11 +164,12 @@ class _DetailAnakScreenState extends State<DetailAnakScreen> {
   String _formatTanggal(String tgl) {
     try {
       final dt = DateTime.parse(tgl);
-      return '${dt.day.toString().padLeft(2,'0')}/${dt.month.toString().padLeft(2,'0')}/${dt.year}';
+      final local = dt.isUtc ? dt.toLocal() : dt;
+      return '${local.day.toString().padLeft(2,'0')}/${local.month.toString().padLeft(2,'0')}/${local.year}';
     } catch (_) { return tgl; }
   }
 
-  Widget _buildAksiCard(BuildContext context, AnakModel anak, bool isKader) {
+  Widget _buildAksiCard(BuildContext context, AnakModel anak, bool isKader, bool isBidan) {
     return Column(
       children: [
         // Grafik KMS — semua role
@@ -169,7 +181,6 @@ class _DetailAnakScreenState extends State<DetailAnakScreen> {
           bgColor: const Color(0xFFD1E7DD),
           onTap: () => context.push('/kms/${anak.nikAnak}'),
         ),
-        const SizedBox(height: 10),
         // Fitur khusus Kader saja
         if (isKader) ...[
           const SizedBox(height: 10),
@@ -191,7 +202,224 @@ class _DetailAnakScreenState extends State<DetailAnakScreen> {
             onTap: () => context.push('/anak/tambah', extra: anak),
           ),
         ],
+        // Fitur khusus Bidan.
+        if (isBidan) ...[
+          const SizedBox(height: 10),
+          _buildAksiButton(
+            icon: Icons.vaccines_outlined,
+            label: 'Catat Imunisasi',
+            subtitle: 'Input pemberian vaksin balita',
+            color: const Color(0xFF6F42C1),
+            bgColor: const Color(0xFFF0EBFF),
+            onTap: () => context.push('/imunisasi/catat?nik_anak=${anak.nikAnak}'),
+          ),
+        ],
       ],
+    );
+  }
+
+  Widget _buildRiwayatPemeriksaan() {
+    return Consumer<PemeriksaanProvider>(
+      builder: (context, provider, _) {
+        final list = provider.list.take(10).toList();
+        return _buildSectionCard(
+          title: 'Riwayat Pemeriksaan',
+          icon: Icons.monitor_heart_outlined,
+          color: _primary,
+          child: provider.isLoading
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Center(
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: _primary,
+                      ),
+                    ),
+                  ),
+                )
+              : list.isEmpty
+              ? const Text(
+                  'Belum ada data pemeriksaan.',
+                  style: TextStyle(fontSize: 12, color: _textGrey),
+                )
+              : Column(
+                  children: list.map((item) {
+                    return _buildRiwayatRow(
+                      tanggal: item.tglPeriksa,
+                      status: item.statusValidasi,
+                      statusColor: item.statusColor,
+                      statusBgColor: item.statusBgColor,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${item.beratBadan ?? '-'} kg • '
+                            '${item.tinggiBadan ?? '-'} cm • '
+                            'LK ${item.lingkarKepala ?? '-'} cm',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: _textDark,
+                            ),
+                          ),
+                          if (item.keluhan != null &&
+                              item.keluhan!.trim().isNotEmpty)
+                            Text(
+                              'Keluhan: ${item.keluhan}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: _textGrey,
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+        );
+      },
+    );
+  }
+
+  Widget _buildRiwayatImunisasi() {
+    return Consumer<ImunisasiProvider>(
+      builder: (context, provider, _) {
+        final list = provider.list.take(10).toList();
+        return _buildSectionCard(
+          title: 'Riwayat Imunisasi',
+          icon: Icons.vaccines_outlined,
+          color: const Color(0xFF6F42C1),
+          child: provider.isLoading
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Center(
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Color(0xFF6F42C1),
+                      ),
+                    ),
+                  ),
+                )
+              : list.isEmpty
+              ? const Text(
+                  'Belum ada data imunisasi.',
+                  style: TextStyle(fontSize: 12, color: _textGrey),
+                )
+              : Column(
+                  children: list.map((item) {
+                    return _buildRiwayatRow(
+                      tanggal: item.tglPemberian,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.namaVaksin ?? '-',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: _textDark,
+                            ),
+                          ),
+                          if (item.namaBidan != null)
+                            Text(
+                              'Bidan: ${item.namaBidan}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: _textGrey,
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+        );
+      },
+    );
+  }
+
+  Widget _buildRiwayatRow({
+    required String tanggal,
+    required Widget child,
+    String? status,
+    Color? statusColor,
+    Color? statusBgColor,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 84,
+            child: Text(
+              _formatTanggal(tanggal),
+              style: const TextStyle(fontSize: 11, color: _textGrey),
+            ),
+          ),
+          Expanded(child: child),
+          if (status != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: statusBgColor,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                status,
+                style: TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                  color: statusColor,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionCard({
+    required String title,
+    required IconData icon,
+    required Color color,
+    required Widget child,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: _cardWhite,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 18, color: color),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: _textDark,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          child,
+        ],
+      ),
     );
   }
 

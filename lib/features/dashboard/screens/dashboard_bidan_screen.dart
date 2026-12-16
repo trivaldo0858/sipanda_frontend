@@ -7,8 +7,7 @@ import '../models/dashboard_model.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../anak/screens/data_anak_screen.dart';
 import '../../jadwal/screens/jadwal_screen.dart';
-import '../../chatbot/providers/chatbot_provider.dart';
-import '../../chatbot/models/chatbot_model.dart';
+import '../../bidan_konsultasi/screens/bidan_konsultasi_screen.dart';
 
 class DashboardBidanScreen extends StatefulWidget {
   const DashboardBidanScreen({super.key});
@@ -32,23 +31,7 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<DashboardProvider>().loadBidan();
-      final chatbot = context.read<ChatbotProvider>();
-      chatbot.loadConsultationMessages();
-      chatbot.startPolling();
     });
-  }
-
-  String _timeAgo(String tgl) {
-    try {
-      final dt = DateTime.parse(tgl);
-      final diff = DateTime.now().difference(dt);
-      if (diff.inMinutes < 1) return 'Baru saja';
-      if (diff.inMinutes < 60) return '${diff.inMinutes} menit yang lalu';
-      if (diff.inHours < 24) return '${diff.inHours} jam yang lalu';
-      return '${diff.inDays} hari yang lalu';
-    } catch (_) {
-      return tgl;
-    }
   }
 
   String _getInisial(String? nama) {
@@ -236,12 +219,12 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                   sliver: SliverList(
                     delegate: SliverChildListDelegate([
-                      _buildStatCard(provider.bidanData),
+                      _buildStatGrid(provider.bidanData),
                       const SizedBox(height: 24),
                       _buildLayananUtama(),
                       const SizedBox(height: 24),
-                      _buildAktivitasImunisasi(
-                        provider.bidanData?.aktivitasImunisasi ?? [],
+                      _buildAktivitasTerbaru(
+                        provider.bidanData?.aktivitasTerbaru ?? [],
                       ),
                     ]),
                   ),
@@ -311,73 +294,171 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
     );
   }
 
-  Widget _buildStatCard(DashboardBidan? data) {
+  Widget _buildStatGrid(DashboardBidan? data) {
+    final stats = [
+      _StatData(
+        label: 'TOTAL POSYANDU',
+        value: data?.totalPosyandu ?? 0,
+        caption: 'Posyandu tempat bertugas',
+        icon: Icons.apartment_rounded,
+        color: const Color(0xFF4F46E5),
+        bgColor: const Color(0xFFEEF2FF),
+      ),
+      _StatData(
+        label: 'TOTAL ANAK',
+        value: data?.totalAnak ?? 0,
+        caption: 'Anak di seluruh Posyandu',
+        icon: Icons.groups_rounded,
+        color: _primary,
+        bgColor: const Color(0xFFEAF2FF),
+      ),
+      _StatData(
+        label: 'TOTAL PEMERIKSAAN',
+        value: data?.totalPemeriksaan ?? 0,
+        caption: 'Catatan seluruh Posyandu',
+        icon: Icons.assignment_outlined,
+        color: _primary,
+        bgColor: const Color(0xFFEAF2FF),
+      ),
+      _StatData(
+        label: 'TOTAL IMUNISASI',
+        value: data?.totalImunisasi ?? 0,
+        caption: 'Catatan seluruh Posyandu',
+        icon: Icons.verified_outlined,
+        color: const Color(0xFF198754),
+        bgColor: const Color(0xFFD1E7DD),
+      ),
+    ];
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(child: _buildStatItem(stats[0])),
+            const SizedBox(width: 12),
+            Expanded(child: _buildStatItem(stats[1])),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(child: _buildStatItem(stats[2])),
+            const SizedBox(width: 12),
+            Expanded(child: _buildStatItem(stats[3])),
+          ],
+        ),
+        if (data != null &&
+            (data.balitaPerluImunisasi > 0 ||
+                data.pemeriksaanMenungguValidasi > 0)) ...[
+          const SizedBox(height: 12),
+          _buildPerluTindakan(data),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildStatItem(_StatData stat) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: _primaryDark,
+        color: _cardWhite,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'STATUS BULAN INI',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: Colors.white70,
-              letterSpacing: 1,
-            ),
-          ),
-          const SizedBox(height: 8),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                '${data?.balitaPerluImunisasi ?? 0}',
-                style: const TextStyle(
-                  fontSize: 36,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Padding(
-                padding: EdgeInsets.only(bottom: 6),
+              Expanded(
                 child: Text(
-                  'Balita',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                  stat.label,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: _textGrey,
+                    letterSpacing: 0.5,
                   ),
                 ),
               ),
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: stat.bgColor,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(stat.icon, color: stat.color, size: 18),
+              ),
             ],
           ),
-          const Text(
-            'Balita Perlu Imunisasi',
-            style: TextStyle(fontSize: 13, color: Colors.white70),
-          ),
-          if (data != null && data.pemeriksaanMenungguValidasi > 0) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                '${data.pemeriksaanMenungguValidasi} pemeriksaan menunggu validasi',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: Colors.white,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
+          const SizedBox(height: 6),
+          Text(
+            '${stat.value}',
+            style: const TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+              color: _textDark,
             ),
-          ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            stat.caption,
+            style: const TextStyle(fontSize: 10, color: _textGrey),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPerluTindakan(DashboardBidan data) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: _primaryDark,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.notifications_active_outlined,
+              color: Colors.white,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${data.balitaPerluImunisasi} balita perlu imunisasi',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+                if (data.pemeriksaanMenungguValidasi > 0)
+                  Text(
+                    '${data.pemeriksaanMenungguValidasi} pemeriksaan menunggu validasi',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.white70,
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -474,7 +555,7 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
     );
   }
 
-  Widget _buildAktivitasImunisasi(List<AktivitasImunisasi> list) {
+  Widget _buildAktivitasTerbaru(List<AktivitasBidan> list) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -482,7 +563,7 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             const Text(
-              'Aktivitas Imunisasi Terakhir',
+              'Aktivitas Terbaru',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
@@ -509,18 +590,24 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
             ),
             child: const Center(
               child: Text(
-                'Belum ada aktivitas imunisasi',
+                'Belum ada aktivitas di Posyandu Anda',
                 style: TextStyle(color: _textGrey),
               ),
             ),
           )
         else
-          ...list.take(5).map((a) => _buildImunisasiItem(a)),
+          ...list.take(5).map((a) => _buildAktivitasItem(a)),
       ],
     );
   }
 
-  Widget _buildImunisasiItem(AktivitasImunisasi a) {
+  Widget _buildAktivitasItem(AktivitasBidan a) {
+    final isPemeriksaan = a.isPemeriksaan;
+    final color = isPemeriksaan ? _primary : const Color(0xFF198754);
+    final bgColor = isPemeriksaan
+        ? const Color(0xFFEAF2FF)
+        : const Color(0xFFD1E7DD);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
@@ -535,12 +622,14 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: const Color(0xFFF0EBFF),
+              color: bgColor,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(
-              Icons.child_friendly_rounded,
-              color: Color(0xFF6F42C1),
+            child: Icon(
+              isPemeriksaan
+                  ? Icons.monitor_heart_outlined
+                  : Icons.vaccines_outlined,
+              color: color,
               size: 20,
             ),
           ),
@@ -549,29 +638,63 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  a.namaAnak,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: _textDark,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        a.namaAnak,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: _textDark,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: bgColor,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        a.jenis,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: color,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 Text(
-                  '${a.namaVaksin} • ${_timeAgo(a.tglPemberian)}',
+                  a.keterangan,
                   style: const TextStyle(fontSize: 12, color: _textGrey),
+                ),
+                Text(
+                  '${a.lokasi} • ${_formatTanggal(a.tanggal)}',
+                  style: const TextStyle(fontSize: 11, color: _textGrey),
                 ),
               ],
             ),
           ),
-          const Icon(
-            Icons.check_circle_rounded,
-            color: Color(0xFF198754),
-            size: 22,
-          ),
         ],
       ),
     );
+  }
+
+  String _formatTanggal(String? tanggal) {
+    if (tanggal == null || tanggal.isEmpty) return '-';
+    try {
+      final dt = DateTime.parse(tanggal);
+      return '${dt.day.toString().padLeft(2, '0')}/'
+          '${dt.month.toString().padLeft(2, '0')}/${dt.year}';
+    } catch (_) {
+      return tanggal;
+    }
   }
 
   Widget _buildDataBalitaTab() => const DataAnakScreen();
@@ -579,104 +702,7 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
   Widget _buildJadwalTab() => const JadwalScreen();
 
   // ── Tab Konsultasi ────────────────────────────────
-  Widget _buildKonsultasiTab() => Consumer<ChatbotProvider>(
-    builder: (context, provider, _) {
-      final konsultasiList = provider.messages
-          .where((message) => message.sender == 'orang_tua')
-          .toList();
-      return SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Konsultasi Masuk',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: _textDark,
-              ),
-            ),
-            const SizedBox(height: 16),
-            if (provider.errorMessage != null)
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFECEC),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  provider.errorMessage!,
-                  style: const TextStyle(color: Color(0xFFDC3545)),
-                ),
-              ),
-            if (konsultasiList.isEmpty)
-              const Text(
-                'Belum ada konsultasi dari orang tua',
-                style: TextStyle(color: _textGrey, fontSize: 16),
-              )
-            else
-              ...konsultasiList.map(_buildKonsultasiItem),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () {
-                context.read<ChatbotProvider>().loadConsultationMessages();
-              },
-              child: const Text('Refresh'),
-            ),
-          ],
-        ),
-      );
-    },
-  );
-
-  Widget _buildKonsultasiItem(ChatMessage konsultasi) {
-    final waktu = konsultasi.createdAt;
-    final waktuLabel = waktu == null
-        ? 'Waktu tidak tersedia'
-        : '${waktu.day.toString().padLeft(2, '0')}/${waktu.month.toString().padLeft(2, '0')}/${waktu.year} '
-              '${waktu.hour.toString().padLeft(2, '0')}:${waktu.minute.toString().padLeft(2, '0')}';
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: ListTile(
-        leading: const CircleAvatar(
-          backgroundColor: Color(0xFFEAF2FF),
-          child: Icon(Icons.person_outline, color: _primary),
-        ),
-        title: const Text(
-          'Pesan dari Orang Tua',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
-        subtitle: Text(
-          '${konsultasi.content?.trim().isNotEmpty == true ? konsultasi.content : '[Lampiran]'}\n$waktuLabel',
-        ),
-        isThreeLine: true,
-        onTap: () => _openPesanDialog(context, konsultasi),
-      ),
-    );
-  }
-
-  void _openPesanDialog(BuildContext context, ChatMessage konsultasi) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Pesan Orang Tua'),
-        content: Text(
-          konsultasi.content?.trim().isNotEmpty == true
-              ? konsultasi.content!
-              : 'Pesan berupa lampiran.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Batal'),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildKonsultasiTab() => const BidanKonsultasiTab();
 
   // ── Sisa tab ──────────────────────────────────────
   Widget _buildProfilTab() => Scaffold(
@@ -800,5 +826,22 @@ class _MenuData {
     required this.onTap,
     this.color = const Color(0xFF0D6EFD),
     this.bgColor = const Color(0xFFEAF2FF),
+  });
+}
+
+class _StatData {
+  final String label;
+  final int value;
+  final String caption;
+  final IconData icon;
+  final Color color;
+  final Color bgColor;
+  _StatData({
+    required this.label,
+    required this.value,
+    required this.caption,
+    required this.icon,
+    required this.color,
+    required this.bgColor,
   });
 }

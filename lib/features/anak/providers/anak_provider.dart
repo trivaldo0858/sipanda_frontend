@@ -1,6 +1,7 @@
 // lib/features/anak/providers/anak_provider.dart
 
 import 'package:flutter/material.dart';
+import '../../auth/models/auth_model.dart';
 import '../models/anak_model.dart';
 import '../services/anak_service.dart';
 
@@ -14,27 +15,49 @@ class AnakProvider extends ChangeNotifier {
   AnakModel? _selectedAnak;
   String? _errorMessage;
   String? _successMessage;
+  List<PosyanduItem> _bidanPosyanduList = [];
+  bool _isLoadingPosyandu = false;
 
   AnakStatus get status => _status;
   List<AnakModel> get anakList => _anakList;
   AnakModel? get selectedAnak => _selectedAnak;
   String? get errorMessage => _errorMessage;
   String? get successMessage => _successMessage;
+  List<PosyanduItem> get bidanPosyanduList => _bidanPosyanduList;
+  bool get isLoadingPosyandu => _isLoadingPosyandu;
   bool get isLoading => _status == AnakStatus.loading;
   bool get isSaving => _status == AnakStatus.saving;
 
-  Future<void> loadAnakList({String? search}) async {
+  Future<void> loadAnakList({String? search, int? idPosyandu}) async {
     _status = AnakStatus.loading;
     _errorMessage = null;
     notifyListeners();
     try {
-      _anakList = await _service.getAnakList(search: search);
+      _anakList = await _service.getAnakList(
+        search: search,
+        idPosyandu: idPosyandu,
+      );
       _status = AnakStatus.loaded;
     } catch (e) {
       _errorMessage = e.toString();
       _status = AnakStatus.error;
     }
     notifyListeners();
+  }
+
+  /// Memuat daftar Posyandu binaan Bidan untuk filter Data Balita.
+  Future<void> loadBidanPosyandu() async {
+    if (_bidanPosyanduList.isNotEmpty || _isLoadingPosyandu) return;
+    _isLoadingPosyandu = true;
+    notifyListeners();
+    try {
+      _bidanPosyanduList = await _service.getBidanPosyandu();
+    } catch (e) {
+      debugPrint('Gagal memuat Posyandu Bidan: $e');
+    } finally {
+      _isLoadingPosyandu = false;
+      notifyListeners();
+    }
   }
 
   Future<void> loadAnakDetail(String nikAnak) async {

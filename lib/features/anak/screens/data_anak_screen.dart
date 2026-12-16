@@ -17,6 +17,7 @@ class DataAnakScreen extends StatefulWidget {
 class _DataAnakScreenState extends State<DataAnakScreen> {
   final _searchCtrl = TextEditingController();
   String _filterJK  = 'Semua';
+  int? _filterPosyandu;
 
   static const Color _primary    = Color(0xFF0D6EFD);
   static const Color _textDark   = Color(0xFF1E293B);
@@ -30,6 +31,10 @@ class _DataAnakScreenState extends State<DataAnakScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      final auth = context.read<AuthProvider>();
+      if (auth.user?.isBidan == true) {
+        context.read<AnakProvider>().loadBidanPosyandu();
+      }
       context.read<AnakProvider>().loadAnakList();
     });
   }
@@ -43,6 +48,15 @@ class _DataAnakScreenState extends State<DataAnakScreen> {
   void _onSearch(String value) {
     context.read<AnakProvider>().loadAnakList(
       search: value.isEmpty ? null : value,
+      idPosyandu: _filterPosyandu,
+    );
+  }
+
+  void _onPosyanduChanged(int? idPosyandu) {
+    setState(() => _filterPosyandu = idPosyandu);
+    context.read<AnakProvider>().loadAnakList(
+      search: _searchCtrl.text.isEmpty ? null : _searchCtrl.text,
+      idPosyandu: idPosyandu,
     );
   }
 
@@ -84,8 +98,10 @@ class _DataAnakScreenState extends State<DataAnakScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final role    = context.read<AuthProvider>().user?.role ?? '';
-    final isKader = role == 'Kader';
+    final auth    = context.read<AuthProvider>();
+    final user    = auth.user;
+    final isKader = user?.isKader ?? false;
+    final isBidan = user?.isBidan ?? false;
 
     return Scaffold(
       backgroundColor: _background,
@@ -162,6 +178,10 @@ class _DataAnakScreenState extends State<DataAnakScreen> {
                 const SizedBox(width: 8),
                 _buildFilterTab('Perempuan', value: 'P'),
               ]),
+              if (isBidan) ...[
+                const SizedBox(height: 10),
+                _buildPosyanduFilter(),
+              ],
             ]),
           ),
           Container(height: 1, color: _border),
@@ -181,7 +201,10 @@ class _DataAnakScreenState extends State<DataAnakScreen> {
                     Text(provider.errorMessage ?? 'Gagal memuat',
                         style: const TextStyle(color: _textGrey)),
                     const SizedBox(height: 16),
-                    ElevatedButton(onPressed: () => provider.loadAnakList(), child: const Text('Coba Lagi')),
+                    ElevatedButton(onPressed: () => provider.loadAnakList(
+                      search: _searchCtrl.text.isEmpty ? null : _searchCtrl.text,
+                      idPosyandu: _filterPosyandu,
+                    ), child: const Text('Coba Lagi')),
                   ]));
                 }
 
@@ -207,7 +230,10 @@ class _DataAnakScreenState extends State<DataAnakScreen> {
 
                 return RefreshIndicator(
                   color: _primary,
-                  onRefresh: () => provider.loadAnakList(),
+                  onRefresh: () => provider.loadAnakList(
+                    search: _searchCtrl.text.isEmpty ? null : _searchCtrl.text,
+                    idPosyandu: _filterPosyandu,
+                  ),
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                     itemCount: filtered.length,
@@ -250,6 +276,72 @@ class _DataAnakScreenState extends State<DataAnakScreen> {
               color: isSelected ? Colors.white : _textGrey,
             )),
       ),
+    );
+  }
+
+  Widget _buildPosyanduFilter() {
+    return Consumer<AnakProvider>(
+      builder: (context, provider, _) {
+        final list = provider.bidanPosyanduList;
+        return Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.apartment_rounded, color: _textGrey, size: 18),
+              const SizedBox(width: 8),
+              const Text(
+                'Posyandu:',
+                style: TextStyle(fontSize: 12, color: _textGrey),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<int?>(
+                    value: _filterPosyandu,
+                    isExpanded: true,
+                    icon: const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: _textGrey,
+                    ),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: _textDark,
+                    ),
+                    hint: const Text(
+                      'Semua Posyandu',
+                      style: TextStyle(fontSize: 13, color: _textDark),
+                    ),
+                    items: [
+                      const DropdownMenuItem<int?>(
+                        value: null,
+                        child: Text('Semua Posyandu'),
+                      ),
+                      ...list.map(
+                        (posyandu) => DropdownMenuItem<int?>(
+                          value: posyandu.idPosyandu,
+                          child: Text(
+                            posyandu.namaPosyandu,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ],
+                    onChanged: provider.isLoadingPosyandu
+                        ? null
+                        : _onPosyanduChanged,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
