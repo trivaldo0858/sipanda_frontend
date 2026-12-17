@@ -22,7 +22,7 @@ class ApiConstants {
   static const String logout = '/auth/logout';
   static const String me = '/auth/me';
   static const String ubahPassword = '/auth/ubah-password';
-  static const String ubahPasswordKader = '/auth/ubah-password-kader';
+  static const String ubahPasswordKader = '/auth/ubah-password-posyandu';
 
   // ── Posyandu (public) ──────────────────────────────────
   static const String posyanduList = '/posyandu/list';
@@ -44,7 +44,7 @@ class ApiConstants {
   static String pemeriksaanDetail(int id) => '/pemeriksaan/$id';
   static String pemeriksaanUpdate(int id) => '/pemeriksaan/$id';
   static String pemeriksaanDelete(int id) => '/pemeriksaan/$id';
-  static String pemeriksaanValidasi(int id) => '/pemeriksaan/$id/validasi';
+
 
   // ── Imunisasi ──────────────────────────────────────────
   static const String imunisasi = '/imunisasi';

@@ -1,4 +1,4 @@
-// lib/features/imunisasi/screens/catat_imunisasi_screen.dart
+﻿// lib/features/imunisasi/screens/catat_imunisasi_screen.dart
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -17,12 +17,12 @@ class CatatImunisasiScreen extends StatefulWidget {
 }
 
 class _CatatImunisasiScreenState extends State<CatatImunisasiScreen> {
-  static const Color _primary    = Color(0xFF6F42C1);
+  static const Color _primary    = Color(0xFF2563EB);
   static const Color _textDark   = Color(0xFF1E293B);
   static const Color _textGrey   = Color(0xFF64748B);
-  static const Color _background = Color(0xFFF7F9FC);
+  static const Color _background = Color(0xFFF8FAFC);
   static const Color _cardWhite  = Color(0xFFFFFFFF);
-  static const Color _border     = Color(0xFFE2E8F0);
+  static const Color _border     = Color(0xFFF1F5F9);
 
   @override
   void initState() {
@@ -73,23 +73,31 @@ class _CatatImunisasiScreenState extends State<CatatImunisasiScreen> {
 );
   }
 
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _background,
       appBar: AppBar(
-        title: const Text('Catat Imunisasi'),
-        backgroundColor: _cardWhite,
-        foregroundColor: _textDark,
+        backgroundColor: _background,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        foregroundColor: _textDark,
+        titleSpacing: 0,
+        title: const Text(
+          'Catat Imunisasi',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: _textDark,
+          ),
+        ),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
-          Container(
-            color: _cardWhite,
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -98,52 +106,58 @@ class _CatatImunisasiScreenState extends State<CatatImunisasiScreen> {
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
-                    color: _primary,
+                    color: _textDark,
+                    letterSpacing: -0.3,
                   ),
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Tap balita untuk mencatat\npemberian imunisasi/vaksin.',
-                  style: TextStyle(
-                      fontSize: 13, color: _textGrey, height: 1.4),
+                  'Pilih balita untuk mencatat pemberian imunisasi/vaksin.',
+                  style: TextStyle(fontSize: 13, color: _textGrey, height: 1.4),
                 ),
               ],
             ),
           ),
 
-          // List balita
           Expanded(
             child: Consumer<AnakProvider>(
               builder: (context, provider, _) {
                 if (provider.isLoading) {
                   return const Center(
-                    child: CircularProgressIndicator(
-                        color: _primary),
+                    child: CircularProgressIndicator(color: _primary),
                   );
                 }
 
                 if (provider.anakList.isEmpty) {
                   return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 80,
-                          height: 80,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF0EBFF),
-                            borderRadius: BorderRadius.circular(24),
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 80,
+                            height: 80,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEFF6FF),
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: const Icon(Icons.child_care_rounded,
+                                color: _primary, size: 40),
                           ),
-                          child: const Icon(Icons.child_care_rounded,
-                              color: _primary, size: 40),
-                        ),
-                        const SizedBox(height: 16),
-                        const Text('Belum ada data balita',
-                            style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: _textDark)),
-                      ],
+                          const SizedBox(height: 16),
+                          const Text('Belum ada data balita',
+                              style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: _textDark)),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Data balita akan muncul di sini.',
+                            style: TextStyle(fontSize: 13, color: _textGrey),
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 }
@@ -154,54 +168,62 @@ class _CatatImunisasiScreenState extends State<CatatImunisasiScreen> {
                 return Column(
                   children: [
                     if (posyanduNames.length > 1)
-                      Container(
-                        margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.apartment_rounded,
-                                color: _textGrey, size: 18),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: DropdownButtonHideUnderline(
-                                child: DropdownButton<String?>(
-                                  value: _filterPosyandu,
-                                  isExpanded: true,
-                                  icon: const Icon(
-                                      Icons.keyboard_arrow_down_rounded,
-                                      color: _textGrey),
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: _textDark,
-                                  ),
-                                  hint: const Text('Semua Posyandu'),
-                                  items: [
-                                    const DropdownMenuItem<String?>(
-                                      value: null,
-                                      child: Text('Semua Posyandu'),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: _cardWhite,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: _border),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.apartment_rounded,
+                                  color: _textGrey, size: 18),
+                              const SizedBox(width: 10),
+                              const Text(
+                                'Posyandu',
+                                style: TextStyle(fontSize: 12, color: _textGrey),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: DropdownButtonHideUnderline(
+                                  child: DropdownButton<String?>(
+                                    value: _filterPosyandu,
+                                    isExpanded: true,
+                                    icon: const Icon(
+                                        Icons.keyboard_arrow_down_rounded,
+                                        color: _textGrey),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: _textDark,
                                     ),
-                                    ...posyanduNames.map(
-                                      (nama) => DropdownMenuItem<String?>(
-                                        value: nama,
-                                        child: Text(
-                                          nama,
-                                          overflow: TextOverflow.ellipsis,
+                                    hint: const Text('Semua Posyandu'),
+                                    items: [
+                                      const DropdownMenuItem<String?>(
+                                        value: null,
+                                        child: Text('Semua Posyandu'),
+                                      ),
+                                      ...posyanduNames.map(
+                                        (nama) => DropdownMenuItem<String?>(
+                                          value: nama,
+                                          child: Text(
+                                            nama,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  ],
-                                  onChanged: (value) =>
-                                      setState(() => _filterPosyandu = value),
+                                    ],
+                                    onChanged: (value) =>
+                                        setState(() => _filterPosyandu = value),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     Expanded(
@@ -226,7 +248,7 @@ class _CatatImunisasiScreenState extends State<CatatImunisasiScreen> {
                                 ],
                               )
                             : ListView.separated(
-                                padding: const EdgeInsets.all(16),
+                                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                                 itemCount: filtered.length,
                                 separatorBuilder: (_, __) =>
                                     const SizedBox(height: 10),
@@ -248,74 +270,81 @@ class _CatatImunisasiScreenState extends State<CatatImunisasiScreen> {
   }
 
   Widget _buildAnakTile(AnakModel anak) {
-    return GestureDetector(
-      onTap: () => _showInputImunisasi(anak),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: _cardWhite,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: _border),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF0EBFF),
-                borderRadius: BorderRadius.circular(12),
+    return Material(
+      color: _cardWhite,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: () => _showInputImunisasi(anak),
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: _border),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0864748B),
+                blurRadius: 12,
+                offset: Offset(0, 4),
               ),
-              child: Icon(
-                anak.isLakiLaki
-                    ? Icons.face_rounded
-                    : Icons.face_3_rounded,
-                color: _primary,
-                size: 26,
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  anak.isLakiLaki ? Icons.face_rounded : Icons.face_3_rounded,
+                  color: anak.isLakiLaki ? _primary : const Color(0xFFEC4899),
+                  size: 26,
+                ),
               ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    anak.namaAnak,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: _textDark,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(anak.nikAnak,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      anak.namaAnak,
                       style: const TextStyle(
-                          fontSize: 12, color: _textGrey)),
-                  if (anak.umurFormat != null)
-                    Text(anak.umurFormat!,
-                        style: const TextStyle(
-                            fontSize: 12, color: _textGrey)),
-                ],
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: _textDark,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(anak.nikAnak,
+                        style: const TextStyle(fontSize: 12, color: _textGrey)),
+                    if (anak.umurFormat != null)
+                      Text(anak.umurFormat!,
+                          style: const TextStyle(fontSize: 12, color: _textGrey)),
+                  ],
+                ),
               ),
-            ),
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF0EBFF),
-                borderRadius: BorderRadius.circular(10),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: const Icon(Icons.chevron_right_rounded,
+                    color: _textGrey, size: 20),
               ),
-              child: const Icon(Icons.chevron_right_rounded,
-                  color: _primary, size: 20),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-// ── Bottom Sheet Input Imunisasi ──────────────────────────
 class _ImunisasiBottomSheet extends StatefulWidget {
   final AnakModel anak;
   const _ImunisasiBottomSheet({required this.anak});
@@ -333,10 +362,10 @@ class _ImunisasiBottomSheetState
   JenisVaksinModel? _selectedVaksin;
   DateTime          _tglPemberian = DateTime.now();
 
-  static const Color _primary  = Color(0xFF6F42C1);
+  static const Color _primary  = Color(0xFF2563EB);
   static const Color _textDark = Color(0xFF1E293B);
   static const Color _textGrey = Color(0xFF64748B);
-  static const Color _inputBg  = Color(0xFFF1F5F9);
+  static const Color _inputBg  = Color(0xFFF8FAFC);
 
   @override
   void dispose() {
@@ -444,7 +473,7 @@ class _ImunisasiBottomSheetState
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF0EBFF),
+                    color: const Color(0xFFEFF6FF),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: const Icon(Icons.vaccines_outlined,
@@ -472,7 +501,7 @@ class _ImunisasiBottomSheetState
                   padding: const EdgeInsets.symmetric(
                       horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF0EBFF),
+                    color: const Color(0xFFEFF6FF),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
@@ -494,7 +523,7 @@ class _ImunisasiBottomSheetState
                 ),
                 const SizedBox(height: 24),
 
-                // ── Pilih Vaksin ───────────────────────
+                // â”€â”€ Pilih Vaksin â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
                 _buildLabel('JENIS VAKSIN *'),
                 const SizedBox(height: 8),
                 provider.isLoadingJenisVaksin
@@ -579,7 +608,7 @@ class _ImunisasiBottomSheetState
                       ),
                 const SizedBox(height: 16),
 
-                // ── Urutan Dosis ──────────────────────
+                // â”€â”€ Urutan Dosis â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
                 _buildLabel('URUTAN DOSIS (OPSIONAL)'),
                 const SizedBox(height: 8),
                 TextFormField(
@@ -605,7 +634,7 @@ class _ImunisasiBottomSheetState
                 ),
                 const SizedBox(height: 16),
 
-                // ── Tanggal Pemberian ──────────────────
+                // â”€â”€ Tanggal Pemberian â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
                 _buildLabel('TANGGAL PEMBERIAN'),
                 const SizedBox(height: 8),
                 GestureDetector(
@@ -642,7 +671,7 @@ class _ImunisasiBottomSheetState
                 ),
                 const SizedBox(height: 16),
 
-                // ── Catatan ───────────────────────────
+                // â”€â”€ Catatan â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
                 _buildLabel('CATATAN (OPSIONAL)'),
                 const SizedBox(height: 8),
                 TextFormField(
@@ -668,7 +697,7 @@ class _ImunisasiBottomSheetState
                 ),
                 const SizedBox(height: 28),
 
-                // ── Tombol Simpan ─────────────────────
+                // â”€â”€ Tombol Simpan â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
                 SizedBox(
                   width: double.infinity,
                   height: 54,
@@ -731,3 +760,5 @@ class _ImunisasiBottomSheetState
     );
   }
 }
+
+
