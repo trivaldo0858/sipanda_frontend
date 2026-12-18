@@ -2,6 +2,8 @@
 
 import 'package:dio/dio.dart';
 
+import '../constants/api_constants.dart';
+
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
@@ -52,10 +54,12 @@ class ApiException implements Exception {
   static String _networkErrorMessage(DioExceptionType type) {
     return switch (type) {
       DioExceptionType.connectionTimeout =>
-        'Koneksi timeout. Periksa jaringan Anda.',
-      DioExceptionType.receiveTimeout => 'Server tidak merespons. Coba lagi.',
-      DioExceptionType.connectionError => 'Tidak dapat terhubung ke server.',
-      _ => 'Terjadi kesalahan jaringan.',
+        'Koneksi timeout. Periksa jaringan Anda. (${ApiConstants.baseUrl})',
+      DioExceptionType.receiveTimeout =>
+        'Server tidak merespons. Coba lagi. (${ApiConstants.baseUrl})',
+      DioExceptionType.connectionError =>
+        'Tidak dapat terhubung ke server. (${ApiConstants.baseUrl})',
+      _ => 'Terjadi kesalahan jaringan. (${ApiConstants.baseUrl})',
     };
   }
 
