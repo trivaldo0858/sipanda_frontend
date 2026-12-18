@@ -47,7 +47,7 @@ class SipandaApp extends StatelessWidget {
         builder: (context) {
           final router = AppRouter.createRouter(context);
           return MaterialApp.router(
-            title: 'SIPANDA',
+            title: 'Posyandu-In',
             debugShowCheckedModeBanner: false,
             theme: _buildTheme(),
             routerConfig: router,

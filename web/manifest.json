@@ -1,6 +1,6 @@
 {
-    "name": "sipanda_app",
-    "short_name": "sipanda_app",
+    "name": "Posyandu-In",
+    "short_name": "Posyandu-In",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
