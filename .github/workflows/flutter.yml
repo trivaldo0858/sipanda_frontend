@@ -46,7 +46,7 @@ jobs:
           for APK in build/app/outputs/flutter-apk/app-*-release.apk; do
             ABI=$(basename "$APK" -release.apk)
             ABI=${ABI#app-}
-            OUT="build/app/outputs/flutter-apk/sipanda-v${VERSION}-${SHORT_SHA}-${ABI}.apk"
+            OUT="build/app/outputs/flutter-apk/Posyandu-In-v${VERSION}-${SHORT_SHA}-${ABI}.apk"
             cp "$APK" "$OUT"
             echo "Created: $OUT"
           done
@@ -55,14 +55,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: app-release
-          path: build/app/outputs/flutter-apk/sipanda-v*.apk
+          path: build/app/outputs/flutter-apk/Posyandu-In-v*.apk
 
       - name: Send APK to Telegram
         if: success()
         run: |
           BUILD_TIME=$(date '+%d %b %Y %H:%M UTC')
-          CAPTION="SIPANDA Build Success - Commit: ${SHORT_SHA} - ${BUILD_TIME}"
-          for APK in "build/app/outputs/flutter-apk/sipanda-v${APP_VERSION}-${SHORT_SHA}-arm64-v8a.apk" "build/app/outputs/flutter-apk/sipanda-v${APP_VERSION}-${SHORT_SHA}-armeabi-v7a.apk"; do
+          CAPTION="Posyandu-In Build Success - Commit: ${SHORT_SHA} - ${BUILD_TIME}"
+          for APK in "build/app/outputs/flutter-apk/Posyandu-In-v${APP_VERSION}-${SHORT_SHA}-arm64-v8a.apk" "build/app/outputs/flutter-apk/Posyandu-In-v${APP_VERSION}-${SHORT_SHA}-armeabi-v7a.apk"; do
             NAME=$(basename "$APK")
             curl -fsS -X POST "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendDocument" \
               -F chat_id="${{ secrets.TELEGRAM_CHAT_ID }}" \
@@ -90,6 +90,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: "Release ${{ github.ref_name }}"
-          files: build/app/outputs/flutter-apk/sipanda-v*.apk
+          files: build/app/outputs/flutter-apk/Posyandu-In-v*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
