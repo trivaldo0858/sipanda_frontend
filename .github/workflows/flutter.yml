@@ -36,21 +36,33 @@ jobs:
         continue-on-error: true
 
       - name: Build APK
-        run: flutter build apk --release --split-per-abi --dart-define=API_BASE_URL=https://posyandu-in.cicd.my.id/api/v1
+        run: |
+          set -e
+          flutter build apk --release --split-per-abi --dart-define=API_BASE_URL=https://posyandu-in.cicd.my.id/api/v1
+          VERSION=$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | head -n1 | cut -d'+' -f1)
+          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "SHORT_SHA=$SHORT_SHA" >> "$GITHUB_ENV"
+          for APK in build/app/outputs/flutter-apk/app-*-release.apk; do
+            ABI=$(basename "$APK" -release.apk)
+            ABI=${ABI#app-}
+            OUT="build/app/outputs/flutter-apk/sipanda-v${VERSION}-${SHORT_SHA}-${ABI}.apk"
+            cp "$APK" "$OUT"
+            echo "Created: $OUT"
+          done
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-release
-          path: build/app/outputs/flutter-apk/*-release.apk
+          path: build/app/outputs/flutter-apk/sipanda-v*.apk
 
       - name: Send APK to Telegram
         if: success()
         run: |
           BUILD_TIME=$(date '+%d %b %Y %H:%M UTC')
-          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
           CAPTION="SIPANDA Build Success - Commit: ${SHORT_SHA} - ${BUILD_TIME}"
-          for APK in build/app/outputs/flutter-apk/app-arm64-v8a-release.apk build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk; do
+          for APK in "build/app/outputs/flutter-apk/sipanda-v${APP_VERSION}-${SHORT_SHA}-arm64-v8a.apk" "build/app/outputs/flutter-apk/sipanda-v${APP_VERSION}-${SHORT_SHA}-armeabi-v7a.apk"; do
             NAME=$(basename "$APK")
             curl -fsS -X POST "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendDocument" \
               -F chat_id="${{ secrets.TELEGRAM_CHAT_ID }}" \
@@ -78,6 +90,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: "Release ${{ github.ref_name }}"
-          files: build/app/outputs/flutter-apk/app-*-release.apk
+          files: build/app/outputs/flutter-apk/sipanda-v*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
