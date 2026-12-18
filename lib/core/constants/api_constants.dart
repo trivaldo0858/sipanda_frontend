@@ -1,18 +1,21 @@
 // lib/core/constants/api_constants.dart
 
-import 'package:flutter/foundation.dart';
-
 class ApiConstants {
   ApiConstants._();
 
+  // Server produksi (backend Laravel + web SIPANDA).
+  static const String _defaultBaseUrl =
+      'https://posyandu-in.cicd.my.id/api/v1';
+
+  // Bisa dioverride saat run/build, misalnya untuk backend lokal:
+  // --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
   static const String _configuredBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
   );
+
   static String get baseUrl {
     if (_configuredBaseUrl.isNotEmpty) return _configuredBaseUrl;
-    return kIsWeb
-        ? 'http://localhost:8000/api/v1'
-        : 'http://10.0.2.2:8000/api/v1';
+    return _defaultBaseUrl;
   }
 
   // ── Auth ──────────────────────────────────────────────
