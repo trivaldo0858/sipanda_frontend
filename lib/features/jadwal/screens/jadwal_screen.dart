@@ -1,4 +1,4 @@
-// lib/features/jadwal/screens/jadwal_screen.dart
+﻿// lib/features/jadwal/screens/jadwal_screen.dart
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -21,13 +21,12 @@ class _JadwalScreenState extends State<JadwalScreen> {
   DateTime _focusedMonth = DateTime.now();
   DateTime? _selectedDay;
 
-  static const Color _primary = Color(0xFF0D6EFD);
-  static const Color _primaryDark = Color(0xFF0A58CA);
+  static const Color _primary = Color(0xFF2563EB);
+  static const Color _primaryDark = Color(0xFF1D4ED8);
   static const Color _textDark = Color(0xFF1E293B);
   static const Color _textGrey = Color(0xFF64748B);
-  static const Color _background = Color(0xFFF4F7FB);
+  static const Color _background = Color(0xFFF8FAFC);
   static const Color _cardWhite = Color(0xFFFFFFFF);
-  static const Color _border = Color(0xFFE2E8F0);
   static const Color _danger = Color(0xFFDC3545);
 
   @override
@@ -242,6 +241,7 @@ class _JadwalScreenState extends State<JadwalScreen> {
     );
   }
 
+
   @override
   Widget build(BuildContext context) {
     final role = context.read<AuthProvider>().user?.role ?? '';
@@ -249,132 +249,98 @@ class _JadwalScreenState extends State<JadwalScreen> {
 
     return Scaffold(
       backgroundColor: _background,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        automaticallyImplyLeading: false,
-        centerTitle: false,
-        title: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: const Color(0xFFEAF2FF),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(
-                Icons.calendar_month_rounded,
-                color: _primary,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Text(
-              isKader ? 'Jadwal Kegiatan' : 'Jadwal Posyandu',
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: _textDark,
-              ),
-            ),
-          ],
-        ),
-
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: _border),
-        ),
-      ),
       floatingActionButton: isKader
           ? FloatingActionButton(
               onPressed: () => _showFormJadwal(),
               backgroundColor: _primaryDark,
-              child: const Icon(
-                Icons.add_rounded,
-                color: Colors.white,
-                size: 28,
-              ),
+              elevation: 2,
+              child: const Icon(Icons.add_rounded, color: Colors.white, size: 28),
             )
           : null,
       body: Consumer<JadwalProvider>(
         builder: (context, provider, _) {
+          final selectedList = _selectedDay == null
+              ? provider.upcoming
+              : provider.list.where((j) {
+                  final dt = j.tglDateTime;
+                  return dt.year == _selectedDay!.year &&
+                      dt.month == _selectedDay!.month &&
+                      dt.day == _selectedDay!.day;
+                }).toList();
+
           return SafeArea(
             child: RefreshIndicator(
               color: _primary,
               onRefresh: () => provider.loadList(),
               child: CustomScrollView(
                 slivers: [
+                  SliverToBoxAdapter(child: _buildHeader(isKader)),
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
                       child: _buildCalendar(provider.list),
                     ),
                   ),
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
                       child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Agenda Terdekat',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: _textDark,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _selectedDay == null
+                                      ? 'Agenda Terdekat'
+                                      : 'Agenda ${DateFormat('d MMM yyyy', 'id_ID').format(_selectedDay!)}',
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                    color: _textDark,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _selectedDay == null
+                                      ? 'Jadwal kegiatan yang akan datang'
+                                      : 'Kegiatan pada tanggal yang dipilih',
+                                  style: const TextStyle(fontSize: 12, color: _textGrey),
+                                ),
+                              ],
                             ),
                           ),
-                          TextButton(
-                            onPressed: () {},
-                            child: const Text(
-                              'Lihat Semua',
-                              style: TextStyle(
-                                color: _primary,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
+                          if (_selectedDay != null)
+                            TextButton(
+                              onPressed: () => setState(() => _selectedDay = null),
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: const Text(
+                                'Lihat Semua',
+                                style: TextStyle(
+                                  color: _primary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
-                          ),
                         ],
                       ),
                     ),
                   ),
                   if (provider.isLoading)
                     const SliverFillRemaining(
-                      child: Center(
-                        child: CircularProgressIndicator(color: _primary),
-                      ),
+                      hasScrollBody: false,
+                      child: Center(child: CircularProgressIndicator(color: _primary)),
                     )
-                  else if (provider.upcoming.isEmpty)
-                    SliverFillRemaining(
-                      child: Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.calendar_month_outlined,
-                              size: 48,
-                              color: Color(0xFF94A3B8),
-                            ),
-                            const SizedBox(height: 12),
-                            const Text(
-                              'Belum ada jadwal mendatang',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: _textDark,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              isKader
-                                  ? 'Tap + untuk membuat jadwal baru'
-                                  : 'Jadwal belum tersedia',
-                              style: const TextStyle(color: _textGrey),
-                            ),
-                          ],
-                        ),
+                  else if (selectedList.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
+                        child: _buildEmptyState(isKader),
                       ),
                     )
                   else
@@ -383,13 +349,10 @@ class _JadwalScreenState extends State<JadwalScreen> {
                       sliver: SliverList(
                         delegate: SliverChildBuilderDelegate(
                           (context, index) => Padding(
-                            padding: const EdgeInsets.only(bottom: 18),
-                            child: _buildJadwalCard(
-                              provider.upcoming[index],
-                              isKader,
-                            ),
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _buildJadwalCard(selectedList[index], isKader),
                           ),
-                          childCount: provider.upcoming.length,
+                          childCount: selectedList.length,
                         ),
                       ),
                     ),
@@ -402,88 +365,126 @@ class _JadwalScreenState extends State<JadwalScreen> {
     );
   }
 
+  Widget _buildHeader(bool isKader) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Posyandu-In',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: _primary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            isKader ? 'Jadwal Kegiatan' : 'Jadwal Posyandu',
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: _textDark,
+              letterSpacing: -0.4,
+            ),
+          ),
+          const SizedBox(height: 2),
+          const Text(
+            'Lihat dan kelola agenda kegiatan posyandu',
+            style: TextStyle(fontSize: 13, color: _textGrey),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(bool isKader) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: _cardWhite,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFF1F5F9)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEFF6FF),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Icon(Icons.event_available_outlined, color: _primary, size: 30),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            _selectedDay == null ? 'Belum ada jadwal mendatang' : 'Tidak ada jadwal di tanggal ini',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _textDark),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _selectedDay == null
+                ? (isKader ? 'Tekan tombol + untuk menambah jadwal baru.' : 'Jadwal akan muncul saat tersedia.')
+                : 'Pilih tanggal lain atau tampilkan semua agenda.',
+            style: const TextStyle(fontSize: 12, color: _textGrey, height: 1.4),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildCalendar(List<JadwalModel> jadwalList) {
     final days = _getDaysInMonth(_focusedMonth);
-    final dayNames = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
+    final dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
     final today = DateTime.now();
     final monthName = DateFormat('MMMM yyyy', 'id_ID').format(_focusedMonth);
 
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: _cardWhite,
         borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
+        border: Border.all(color: const Color(0xFFF1F5F9)),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0A64748B), blurRadius: 16, offset: Offset(0, 6)),
         ],
       ),
       child: Column(
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                monthName,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: _textDark,
+              Expanded(
+                child: Text(
+                  monthName,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: _textDark,
+                  ),
                 ),
               ),
-              Row(
-                children: [
-                  GestureDetector(
-                    onTap: () => setState(
-                      () => _focusedMonth = DateTime(
-                        _focusedMonth.year,
-                        _focusedMonth.month - 1,
-                      ),
-                    ),
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.chevron_left_rounded,
-                        color: _textDark,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  GestureDetector(
-                    onTap: () => setState(
-                      () => _focusedMonth = DateTime(
-                        _focusedMonth.year,
-                        _focusedMonth.month + 1,
-                      ),
-                    ),
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.chevron_right_rounded,
-                        color: _textDark,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                ],
+              _calendarNavButton(
+                icon: Icons.chevron_left_rounded,
+                onTap: () => setState(
+                  () => _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month - 1),
+                ),
+              ),
+              const SizedBox(width: 8),
+              _calendarNavButton(
+                icon: Icons.chevron_right_rounded,
+                onTap: () => setState(
+                  () => _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Row(
             children: dayNames
                 .map(
@@ -492,7 +493,7 @@ class _JadwalScreenState extends State<JadwalScreen> {
                       child: Text(
                         d,
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: _textGrey,
                         ),
@@ -508,6 +509,8 @@ class _JadwalScreenState extends State<JadwalScreen> {
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 7,
+              mainAxisSpacing: 2,
+              crossAxisSpacing: 2,
               childAspectRatio: 1,
             ),
             itemCount: days.length,
@@ -515,227 +518,266 @@ class _JadwalScreenState extends State<JadwalScreen> {
               final day = days[index];
               if (day == null) return const SizedBox();
               final isToday =
-                  day.year == today.year &&
-                  day.month == today.month &&
-                  day.day == today.day;
-              final isSelected =
-                  _selectedDay != null &&
+                  day.year == today.year && day.month == today.month && day.day == today.day;
+              final isSelected = _selectedDay != null &&
                   day.year == _selectedDay!.year &&
                   day.month == _selectedDay!.month &&
                   day.day == _selectedDay!.day;
               final hasJadwal = _hasJadwal(day, jadwalList);
               return GestureDetector(
-                onTap: () => setState(() => _selectedDay = day),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? _primary
-                            : isToday
-                            ? const Color(0xFFEAF2FF)
+                onTap: () => setState(() {
+                  if (isSelected) {
+                    _selectedDay = null;
+                  } else {
+                    _selectedDay = day;
+                  }
+                }),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? _primary
+                        : isToday
+                            ? const Color(0xFFEFF6FF)
                             : Colors.transparent,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Text(
-                          '${day.day}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: isToday || isSelected
-                                ? FontWeight.w700
-                                : FontWeight.w400,
-                            color: isSelected
-                                ? Colors.white
-                                : isToday
-                                ? _primary
-                                : _textDark,
-                          ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        '${day.day}',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: isToday || isSelected ? FontWeight.w700 : FontWeight.w500,
+                          color: isSelected
+                              ? Colors.white
+                              : isToday
+                                  ? _primary
+                                  : _textDark,
                         ),
                       ),
-                    ),
-                    if (hasJadwal)
+                      const SizedBox(height: 3),
                       Container(
                         width: 5,
                         height: 5,
-                        margin: const EdgeInsets.only(top: 2),
                         decoration: BoxDecoration(
-                          color: isSelected ? Colors.white : _primary,
+                          color: hasJadwal
+                              ? (isSelected ? Colors.white : _primary)
+                              : Colors.transparent,
                           shape: BoxShape.circle,
                         ),
                       ),
-                  ],
+                    ],
+                  ),
                 ),
               );
             },
           ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              _legendDot(color: _primary, label: 'Ada jadwal'),
+              const SizedBox(width: 14),
+              _legendDot(color: const Color(0xFFBFDBFE), label: 'Hari ini', filled: true),
+            ],
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _calendarNavButton({required IconData icon, required VoidCallback onTap}) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Icon(icon, color: _textDark, size: 20),
+      ),
+    );
+  }
+
+  Widget _legendDot({required Color color, required String label, bool filled = false}) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(label, style: const TextStyle(fontSize: 11, color: _textGrey)),
+      ],
     );
   }
 
   Widget _buildJadwalCard(JadwalModel jadwal, bool isKader) {
     final dt = jadwal.tglDateTime;
-    final tglStr = DateFormat('d MMMM yyyy', 'id_ID').format(dt);
-    final timeMatch = RegExp(
-      r'(?:T|\s)(\d{2}:\d{2})',
-    ).firstMatch(jadwal.tglKegiatan);
+    final tglStr = DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(dt);
+    final timeMatch = RegExp(r'(?:T|\s)(\d{2}:\d{2})').firstMatch(jadwal.tglKegiatan);
     final jamStr = timeMatch?.group(1);
 
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: _cardWhite,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFF1F5F9)),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0864748B), blurRadius: 12, offset: Offset(0, 4)),
         ],
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: const Color(0xFFEAF2FF),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Icon(
-              Icons.emoji_emotions_outlined,
-              color: _primary,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        jadwal.lokasi,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: _textDark,
-                        ),
-                      ),
-                    ),
-                    // Tombol edit & hapus hanya untuk Kader
-                    if (isKader) ...[
-                      GestureDetector(
-                        onTap: () => _showFormJadwal(jadwal: jadwal),
-                        child: const Icon(
-                          Icons.edit_outlined,
-                          color: _textGrey,
-                          size: 18,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      GestureDetector(
-                        onTap: () => _konfirmasiHapus(jadwal),
-                        child: const Icon(
-                          Icons.delete_outline_rounded,
-                          color: _danger,
-                          size: 18,
-                        ),
-                      ),
-                    ],
-                  ],
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                const SizedBox(height: 6),
-                Row(
+                child: const Icon(Icons.event_note_rounded, color: _primary, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
-                      Icons.calendar_today_outlined,
-                      size: 13,
-                      color: _textGrey,
+                    Text(
+                      jadwal.lokasi,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: _textDark,
+                        height: 1.3,
+                      ),
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(height: 4),
                     Text(
                       tglStr,
                       style: const TextStyle(fontSize: 12, color: _textGrey),
                     ),
-                    if (jamStr != null) ...[
-                      const SizedBox(width: 8),
-                      const Icon(
-                        Icons.access_time_rounded,
-                        size: 13,
-                        color: _textGrey,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '$jamStr WIB',
-                        style: const TextStyle(fontSize: 12, color: _textGrey),
-                      ),
-                    ],
                   ],
                 ),
-                if (jadwal.agenda != null) ...[
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
+              ),
+              if (isKader)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _iconAction(
+                      icon: Icons.edit_outlined,
+                      color: _textGrey,
+                      onTap: () => _showFormJadwal(jadwal: jadwal),
                     ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(8),
+                    const SizedBox(width: 4),
+                    _iconAction(
+                      icon: Icons.delete_outline_rounded,
+                      color: _danger,
+                      onTap: () => _konfirmasiHapus(jadwal),
                     ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.notes_outlined,
-                          size: 13,
-                          color: _textGrey,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            jadwal.agenda!,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: _textGrey,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 10),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: () => _kirimKeWhatsApp(jadwal),
-                    icon: const Icon(Icons.chat_rounded, size: 18),
-                    label: const Text('Kirim WA'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFF128C4A),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
-                  ),
+                  ],
                 ),
-              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _infoChip(Icons.access_time_rounded, jamStr != null ? '$jamStr WIB' : 'Jam belum diisi'),
+              if (jadwal.namaPosyandu?.trim().isNotEmpty == true)
+                _infoChip(Icons.location_on_outlined, jadwal.namaPosyandu!.trim()),
+            ],
+          ),
+          if (jadwal.agenda != null && jadwal.agenda!.trim().isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Text(
+                jadwal.agenda!,
+                style: const TextStyle(fontSize: 12, color: _textGrey, height: 1.4),
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: () => _kirimKeWhatsApp(jadwal),
+              icon: const Icon(Icons.chat_outlined, size: 16),
+              label: const Text('Kirim WhatsApp'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF128C4A),
+                side: const BorderSide(color: Color(0xFFBBF7D0)),
+                backgroundColor: const Color(0xFFF0FDF4),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
             ),
           ),
         ],
       ),
     );
   }
-}
 
-// ── Bottom Sheet Form Jadwal ──────────────────────────────
+  Widget _iconAction({required IconData icon, required Color color, required VoidCallback onTap}) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: Icon(icon, color: color, size: 20),
+      ),
+    );
+  }
+
+  Widget _infoChip(IconData icon, String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: _textGrey),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              text,
+              style: const TextStyle(fontSize: 12, color: _textDark, fontWeight: FontWeight.w500),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+}
+// â”€â”€ Bottom Sheet Form Jadwal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _JadwalFormSheet extends StatefulWidget {
   final JadwalModel? jadwal;
   const _JadwalFormSheet({this.jadwal});
@@ -760,11 +802,11 @@ class _JadwalFormSheetState extends State<_JadwalFormSheet> {
     'Kegiatan Umum',
   ];
 
-  static const Color _primary = Color(0xFF0D6EFD);
-  static const Color _primaryDark = Color(0xFF0A58CA);
+  static const Color _primary = Color(0xFF2563EB);
+  static const Color _primaryDark = Color(0xFF1D4ED8);
   static const Color _textDark = Color(0xFF1E293B);
   static const Color _textGrey = Color(0xFF64748B);
-  static const Color _inputBg = Color(0xFFF1F5F9);
+  static const Color _inputBg = Color(0xFFF8FAFC);
   static const Color _border = Color(0xFFE2E8F0);
 
   @override
@@ -1188,3 +1230,4 @@ class _JadwalFormSheetState extends State<_JadwalFormSheet> {
     ),
   );
 }
+

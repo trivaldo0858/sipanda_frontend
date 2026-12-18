@@ -1,4 +1,4 @@
-// lib/features/anak/screens/data_anak_screen.dart
+﻿// lib/features/anak/screens/data_anak_screen.dart
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -19,12 +19,12 @@ class _DataAnakScreenState extends State<DataAnakScreen> {
   String _filterJK  = 'Semua';
   int? _filterPosyandu;
 
-  static const Color _primary    = Color(0xFF0D6EFD);
+  static const Color _primary    = Color(0xFF2563EB);
   static const Color _textDark   = Color(0xFF1E293B);
   static const Color _textGrey   = Color(0xFF64748B);
-  static const Color _background = Color(0xFFF7F9FC);
+  static const Color _background = Color(0xFFF8FAFC);
   static const Color _cardWhite  = Color(0xFFFFFFFF);
-  static const Color _border     = Color(0xFFE2E8F0);
+  static const Color _border     = Color(0xFFF1F5F9);
   static const Color _danger     = Color(0xFFDC3545);
 
   @override
@@ -105,50 +105,49 @@ class _DataAnakScreenState extends State<DataAnakScreen> {
 
     return Scaffold(
       backgroundColor: _background,
-      // ── AppBar ─────────────────────────────────────────────
+      // â”€â”€ AppBar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       appBar: AppBar(
-        backgroundColor: _cardWhite,
+        backgroundColor: _background,
         elevation: 0,
+        scrolledUnderElevation: 0,
         automaticallyImplyLeading: false,
         centerTitle: false,
-        title: Row(children: [
-          Container(
-            width: 36, height: 36,
-            decoration: BoxDecoration(
-              color: const Color(0xFFEAF2FF),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(Icons.child_care_rounded, color: _primary, size: 20),
-          ),
-          const SizedBox(width: 10),
-          const Text('Data Balita',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _textDark)),
-        ]),
+        titleSpacing: 20,
+        toolbarHeight: 84,
+        title: const Padding(
+          padding: EdgeInsets.only(top: 10),
+          child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Posyandu-In',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _primary)),
+            SizedBox(height: 4),
+            Text('Data Balita',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: _textDark, letterSpacing: -0.4)),
+          ],
+        ),
+        ),
 
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(36),
-          child: Column(children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Kelola informasi kesehatan dan pertumbuhan anak di wilayah Posyandu Anda.',
-                  style: const TextStyle(fontSize: 12, color: _textGrey, height: 1.4),
-                ),
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(34),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, 0, 20, 10),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Kelola informasi kesehatan dan pertumbuhan anak di wilayah Posyandu Anda.',
+                style: TextStyle(fontSize: 13, color: _textGrey, height: 1.4),
               ),
             ),
-            Container(height: 1, color: _border),
-          ]),
+          ),
         ),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Search + Filter ────────────────────────────────
-          Container(
-            color: _cardWhite,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          // â”€â”€ Search + Filter â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Column(children: [
               // Search
               Container(
@@ -184,9 +183,8 @@ class _DataAnakScreenState extends State<DataAnakScreen> {
               ],
             ]),
           ),
-          Container(height: 1, color: _border),
 
-          // ── List Balita ────────────────────────────────────
+          // â”€â”€ List Balita â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
           Expanded(
             child: Consumer<AnakProvider>(
               builder: (context, provider, _) {
@@ -349,8 +347,15 @@ class _DataAnakScreenState extends State<DataAnakScreen> {
     return Container(
       decoration: BoxDecoration(
         color: _cardWhite,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: _border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A64748B),
+            blurRadius: 14,
+            offset: Offset(0, 5),
+          ),
+        ],
       ),
       child: Column(children: [
         Padding(

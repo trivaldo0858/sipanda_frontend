@@ -6,13 +6,13 @@ import 'package:provider/provider.dart';
 import '../models/bidan_konsultasi_model.dart';
 import '../providers/bidan_konsultasi_provider.dart';
 
-const Color _primary = Color(0xFF0D6EFD);
-const Color _primaryDark = Color(0xFF0A58CA);
+const Color _primary = Color(0xFF2563EB);
+const Color _primaryDark = Color(0xFF1D4ED8);
 const Color _textDark = Color(0xFF1E293B);
 const Color _textGrey = Color(0xFF64748B);
-const Color _background = Color(0xFFF7F9FC);
+const Color _background = Color(0xFFF8FAFC);
 const Color _cardWhite = Color(0xFFFFFFFF);
-const Color _border = Color(0xFFE2E8F0);
+const Color _border = Color(0xFFF1F5F9);
 
 String _formatTanggal(String? value, {bool withTime = false}) {
   if (value == null || value.isEmpty) return '-';
@@ -92,17 +92,27 @@ class _BidanKonsultasiTabState extends State<BidanKonsultasiTab> {
           onRefresh: () => provider.loadList(silent: true),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
             children: [
               const Text(
-                'Konsultasi Live Chat',
+                'Posyandu-In',
                 style: TextStyle(
-                  fontSize: 20,
+                  fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: _textDark,
+                  color: _primary,
                 ),
               ),
               const SizedBox(height: 4),
+              const Text(
+                'Konsultasi',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: _textDark,
+                  letterSpacing: -0.4,
+                ),
+              ),
+              const SizedBox(height: 2),
               const Text(
                 'Kelola pengajuan konsultasi dari orang tua pada Posyandu Anda.',
                 style: TextStyle(fontSize: 13, color: _textGrey),
@@ -162,9 +172,16 @@ class _BidanKonsultasiTabState extends State<BidanKonsultasiTab> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFEAF2FF),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFBFD7FF)),
+        color: const Color(0xFFEFF6FF),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFBFDBFE)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A64748B),
+            blurRadius: 14,
+            offset: Offset(0, 5),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -213,8 +230,15 @@ class _BidanKonsultasiTabState extends State<BidanKonsultasiTab> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: _cardWhite,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: _border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0864748B),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -272,8 +296,15 @@ class _BidanKonsultasiTabState extends State<BidanKonsultasiTab> {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: _cardWhite,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: _border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0864748B),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: const Column(
         children: [
@@ -507,8 +538,15 @@ class _BidanKonsultasiChatScreenState
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: _cardWhite,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: _border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0864748B),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

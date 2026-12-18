@@ -18,13 +18,12 @@ class DashboardBidanScreen extends StatefulWidget {
 class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
   int _currentIndex = 0;
 
-  static const Color _primary = Color(0xFF0D6EFD);
-  static const Color _primaryDark = Color(0xFF0A58CA);
+  static const Color _primary = Color(0xFF2563EB);
   static const Color _textDark = Color(0xFF1E293B);
   static const Color _textGrey = Color(0xFF64748B);
-  static const Color _background = Color(0xFFF7F9FC);
+  static const Color _background = Color(0xFFF8FAFC);
   static const Color _cardWhite = Color(0xFFFFFFFF);
-  static const Color _border = Color(0xFFE2E8F0);
+  static const Color _border = Color(0xFFF1F5F9);
 
   @override
   void initState() {
@@ -49,15 +48,15 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
             Container(
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: const Color(0xFF6F42C1),
-                borderRadius: BorderRadius.circular(12),
+                color: _primary,
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Center(
                 child: Text(
@@ -132,17 +131,29 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
 
   Widget _buildBottomNav() {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: _cardWhite,
-        border: Border(top: BorderSide(color: _border)),
+        border: const Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0x0A64748B),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
+        ],
       ),
       child: BottomNavigationBar(
         currentIndex: _currentIndex,
         onTap: (i) => setState(() => _currentIndex = i),
         selectedItemColor: _primary,
         unselectedItemColor: _textGrey,
+        selectedLabelStyle:
+            const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+        unselectedLabelStyle:
+            const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
         backgroundColor: _cardWhite,
         elevation: 0,
+        type: BottomNavigationBarType.fixed,
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
@@ -155,8 +166,8 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
             label: 'Data Balita',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.message_outlined),
-            activeIcon: Icon(Icons.message_rounded),
+            icon: Icon(Icons.forum_outlined),
+            activeIcon: Icon(Icons.forum_rounded),
             label: 'Konsultasi',
           ),
           BottomNavigationBarItem(
@@ -192,37 +203,60 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
               else if (provider.status == DashboardStatus.error)
                 SliverFillRemaining(
                   child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.wifi_off_rounded,
-                          size: 48,
-                          color: _textGrey,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          provider.errorMessage ?? 'Gagal memuat',
-                          style: const TextStyle(color: _textGrey),
-                        ),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
-                          onPressed: provider.loadBidan,
-                          child: const Text('Coba Lagi'),
-                        ),
-                      ],
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 72,
+                            height: 72,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEAF2FF),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Icon(
+                              Icons.wifi_off_rounded,
+                              size: 34,
+                              color: _primary,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            provider.errorMessage ?? 'Gagal memuat data',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: _textGrey),
+                          ),
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            height: 48,
+                            child: ElevatedButton(
+                              onPressed: provider.loadBidan,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: _primary,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              child: const Text('Coba Lagi'),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                   sliver: SliverList(
                     delegate: SliverChildListDelegate([
                       _buildStatGrid(provider.bidanData),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 18),
                       _buildLayananUtama(),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 18),
                       _buildAktivitasTerbaru(
                         provider.bidanData?.aktivitasTerbaru ?? [],
                       ),
@@ -236,15 +270,13 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
     );
   }
 
-  // ── AppBar mirip Kader ────────────────────────────────
   Widget _buildAppBar() {
     return Consumer<AuthProvider>(
       builder: (context, auth, _) {
         final nama = auth.user?.namaBidan ?? '';
         final inisial = _getInisial(nama);
-        return Container(
-          color: _cardWhite,
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
           child: Row(
             children: [
               Expanded(
@@ -252,28 +284,50 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Halo, Bidan!',
-                      style: TextStyle(fontSize: 14, color: _textGrey),
+                      'Posyandu-In',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: _primary,
+                        letterSpacing: -0.2,
+                      ),
                     ),
+                    const SizedBox(height: 4),
                     Text(
-                      nama.isNotEmpty ? nama : 'Bidan',
+                      'Halo, ${nama.isNotEmpty ? nama : 'Bidan'}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 18,
+                        fontSize: 22,
                         fontWeight: FontWeight.w800,
                         color: _textDark,
+                        letterSpacing: -0.4,
                       ),
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'Pantau layanan posyandu dengan mudah',
+                      style: TextStyle(fontSize: 13, color: _textGrey),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 12),
               GestureDetector(
                 onTap: () => _showLogoutDialog(context, auth),
                 child: Container(
-                  width: 44,
-                  height: 44,
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF6F42C1),
-                    borderRadius: BorderRadius.circular(12),
+                    color: _primary,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x332563EB),
+                        blurRadius: 12,
+                        offset: Offset(0, 6),
+                      ),
+                    ],
                   ),
                   child: Center(
                     child: Text(
@@ -281,7 +335,7 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w800,
-                        fontSize: 16,
+                        fontSize: 15,
                       ),
                     ),
                   ),
@@ -317,16 +371,16 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
         value: data?.totalPemeriksaan ?? 0,
         caption: 'Catatan seluruh Posyandu',
         icon: Icons.assignment_outlined,
-        color: _primary,
-        bgColor: const Color(0xFFEAF2FF),
+        color: const Color(0xFF0F766E),
+        bgColor: const Color(0xFFECFEFF),
       ),
       _StatData(
         label: 'TOTAL IMUNISASI',
         value: data?.totalImunisasi ?? 0,
         caption: 'Catatan seluruh Posyandu',
         icon: Icons.verified_outlined,
-        color: const Color(0xFF198754),
-        bgColor: const Color(0xFFD1E7DD),
+        color: const Color(0xFF16A34A),
+        bgColor: const Color(0xFFF0FDF4),
       ),
     ];
 
@@ -359,11 +413,18 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
 
   Widget _buildStatItem(_StatData stat) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: _cardWhite,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: _border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A64748B),
+            blurRadius: 14,
+            offset: Offset(0, 5),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -378,7 +439,7 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                     color: _textGrey,
-                    letterSpacing: 0.5,
+                    letterSpacing: 0.4,
                   ),
                 ),
               ),
@@ -389,11 +450,11 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
                   color: stat.bgColor,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(stat.icon, color: stat.color, size: 18),
+                child: Icon(stat.icon, color: stat.color, size: 17),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             '${stat.value}',
             style: const TextStyle(
@@ -405,6 +466,8 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
           const SizedBox(height: 2),
           Text(
             stat.caption,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 10, color: _textGrey),
           ),
         ],
@@ -417,8 +480,19 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: _primaryDark,
-        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x332563EB),
+            blurRadius: 16,
+            offset: Offset(0, 8),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -426,8 +500,8 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(12),
+              color: Colors.white.withOpacity(0.18),
+              borderRadius: BorderRadius.circular(14),
             ),
             child: const Icon(
               Icons.notifications_active_outlined,
@@ -469,22 +543,22 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
       _MenuData(
         icon: Icons.vaccines_outlined,
         label: 'Input\nImunisasi',
-        color: const Color(0xFF6F42C1),
-        bgColor: const Color(0xFFF0EBFF),
+        color: const Color(0xFF7C3AED),
+        bgColor: const Color(0xFFF5F3FF),
         onTap: () => context.push('/imunisasi/catat'),
       ),
       _MenuData(
-        icon: Icons.medical_services_outlined,
+        icon: Icons.fact_check_outlined,
         label: 'Daftar\nImunisasi',
-        color: const Color(0xFF6F42C1),
-        bgColor: const Color(0xFFF0EBFF),
+        color: const Color(0xFF2563EB),
+        bgColor: const Color(0xFFEFF6FF),
         onTap: () => context.push('/imunisasi/daftar'),
       ),
       _MenuData(
         icon: Icons.bar_chart_rounded,
         label: 'Laporan\nBulanan',
-        color: _primary,
-        bgColor: const Color(0xFFEAF2FF),
+        color: const Color(0xFF0F766E),
+        bgColor: const Color(0xFFF0FDFA),
         onTap: () => context.push('/laporan'),
       ),
     ];
@@ -494,12 +568,17 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
         const Text(
           'Layanan Utama',
           style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
             color: _textDark,
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 2),
+        const Text(
+          'Akses cepat fitur yang sering digunakan',
+          style: TextStyle(fontSize: 12, color: _textGrey),
+        ),
+        const SizedBox(height: 12),
         Row(
           children: menus
               .map(
@@ -520,33 +599,43 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
     return GestureDetector(
       onTap: menu.onTap,
       child: Container(
-        height: 100,
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
         decoration: BoxDecoration(
           color: _cardWhite,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: _border),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0A64748B),
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
+          ],
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 48,
-              height: 48,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
                 color: menu.bgColor,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(menu.icon, color: menu.color, size: 24),
+              child: Icon(menu.icon, color: menu.color, size: 22),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Text(
               menu.label,
               textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
                 color: _textDark,
-                height: 1.3,
+                height: 1.25,
               ),
             ),
           ],
@@ -562,19 +651,40 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Aktivitas Terbaru',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: _textDark,
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Aktivitas Terbaru',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: _textDark,
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Update pemeriksaan dan imunisasi',
+                    style: TextStyle(fontSize: 12, color: _textGrey),
+                  ),
+                ],
               ),
             ),
             TextButton(
               onPressed: () => setState(() => _currentIndex = 1),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               child: const Text(
                 'Lihat Semua',
-                style: TextStyle(color: _primary, fontSize: 13),
+                style: TextStyle(
+                  color: _primary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],
@@ -582,17 +692,23 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
         const SizedBox(height: 8),
         if (list.isEmpty)
           Container(
-            padding: const EdgeInsets.all(20),
+            width: double.infinity,
+            padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
               color: _cardWhite,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(color: _border),
             ),
-            child: const Center(
-              child: Text(
-                'Belum ada aktivitas di Posyandu Anda',
-                style: TextStyle(color: _textGrey),
-              ),
+            child: const Column(
+              children: [
+                Icon(Icons.history_rounded, color: _textGrey, size: 36),
+                SizedBox(height: 10),
+                Text(
+                  'Belum ada aktivitas di Posyandu Anda',
+                  style: TextStyle(color: _textGrey),
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ),
           )
         else
@@ -603,27 +719,34 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
 
   Widget _buildAktivitasItem(AktivitasBidan a) {
     final isPemeriksaan = a.isPemeriksaan;
-    final color = isPemeriksaan ? _primary : const Color(0xFF198754);
+    final color = isPemeriksaan ? _primary : const Color(0xFF16A34A);
     final bgColor = isPemeriksaan
         ? const Color(0xFFEAF2FF)
-        : const Color(0xFFD1E7DD);
+        : const Color(0xFFF0FDF4);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: _cardWhite,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: _border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0864748B),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
           Container(
-            width: 40,
-            height: 40,
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
               color: bgColor,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(
               isPemeriksaan
@@ -642,10 +765,10 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        a.namaAnak,
+                        _toTitleCase(a.namaAnak),
                         style: const TextStyle(
                           fontSize: 14,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                           color: _textDark,
                         ),
                       ),
@@ -653,11 +776,11 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
-                        vertical: 2,
+                        vertical: 4,
                       ),
                       decoration: BoxDecoration(
                         color: bgColor,
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         a.jenis,
@@ -670,6 +793,7 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 2),
                 Text(
                   a.keterangan,
                   style: const TextStyle(fontSize: 12, color: _textGrey),
@@ -697,121 +821,262 @@ class _DashboardBidanScreenState extends State<DashboardBidanScreen> {
     }
   }
 
+  String _toTitleCase(String? value) {
+    if (value == null) return '-';
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return '-';
+    return trimmed
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .map((word) => word.isEmpty
+            ? word
+            : '${word[0].toUpperCase()}${word.substring(1)}')
+        .join(' ');
+  }
+
   Widget _buildDataBalitaTab() => const DataAnakScreen();
 
   Widget _buildJadwalTab() => const JadwalScreen();
 
-  // ── Tab Konsultasi ────────────────────────────────
   Widget _buildKonsultasiTab() => const BidanKonsultasiTab();
 
-  // ── Sisa tab ──────────────────────────────────────
-  Widget _buildProfilTab() => Scaffold(
-    backgroundColor: _background,
-    appBar: AppBar(
-      title: const Text('Profil'),
-      automaticallyImplyLeading: false,
-    ),
-    body: Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Consumer<AuthProvider>(
-              builder: (context, auth, _) {
-                final nama = auth.user?.namaBidan ?? 'Bidan';
-                return Column(
-                  children: [
-                    Container(
-                      width: 80,
-                      height: 80,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF6F42C1),
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      child: Center(
-                        child: Text(
-                          _getInisial(nama),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 28,
-                          ),
-                        ),
-                      ),
+  Widget _buildProfilTab() {
+    return Consumer<AuthProvider>(
+      builder: (context, auth, _) {
+        final nama = auth.user?.namaBidan ?? 'Bidan';
+        final username = auth.user?.username ?? '-';
+        return Scaffold(
+          backgroundColor: _background,
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Posyandu-In',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: _primary,
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      nama,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: _textDark,
-                      ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Profil',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: _textDark,
+                      letterSpacing: -0.4,
                     ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Bidan',
-                      style: TextStyle(fontSize: 13, color: _textGrey),
+                  ),
+                  const SizedBox(height: 2),
+                  const Text(
+                    'Kelola informasi akun bidan Anda',
+                    style: TextStyle(fontSize: 13, color: _textGrey),
+                  ),
+                  const SizedBox(height: 24),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 28,
                     ),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 32),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: ElevatedButton.icon(
-                onPressed: () async {
-                  final auth = context.read<AuthProvider>();
-                  final confirm = await showDialog<bool>(
-                    context: context,
-                    builder: (_) => AlertDialog(
-                      title: const Text('Konfirmasi Logout'),
-                      content: const Text('Yakin ingin keluar?'),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          child: const Text('Batal'),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, true),
-                          child: const Text(
-                            'Keluar',
-                            style: TextStyle(color: Color(0xFFDC3545)),
-                          ),
+                    decoration: BoxDecoration(
+                      color: _cardWhite,
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(color: _border),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x0F64748B),
+                          blurRadius: 24,
+                          offset: Offset(0, 10),
                         ),
                       ],
                     ),
-                  );
-                  if (confirm == true && mounted) {
-                    await auth.logout();
-                    if (mounted) context.go('/login');
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFDC3545),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 84,
+                          height: 84,
+                          decoration: BoxDecoration(
+                            color: _primary,
+                            borderRadius: BorderRadius.circular(24),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x332563EB),
+                                blurRadius: 16,
+                                offset: Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                            child: Text(
+                              _getInisial(nama),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 28,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          nama,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: _textDark,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEFF6FF),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Text(
+                            'Bidan',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: _primary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        _buildInfoRow(
+                          icon: Icons.badge_outlined,
+                          label: 'Nama',
+                          value: nama,
+                        ),
+                        const SizedBox(height: 12),
+                        _buildInfoRow(
+                          icon: Icons.alternate_email_rounded,
+                          label: 'Username',
+                          value: username,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                icon: const Icon(Icons.logout_rounded, color: Colors.white),
-                label: const Text(
-                  'Keluar dari Akun',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: ElevatedButton.icon(
+                      onPressed: () async {
+                        final confirm = await showDialog<bool>(
+                          context: context,
+                          builder: (_) => AlertDialog(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            title: const Text('Konfirmasi Logout'),
+                            content:
+                                const Text('Yakin ingin keluar dari akun?'),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(context, false),
+                                child: const Text('Batal'),
+                              ),
+                              TextButton(
+                                onPressed: () => Navigator.pop(context, true),
+                                child: const Text(
+                                  'Keluar',
+                                  style: TextStyle(color: Color(0xFFDC3545)),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirm == true && mounted) {
+                          await auth.logout();
+                          if (mounted) context.go('/login');
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFDC3545),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      icon: const Icon(Icons.logout_rounded, color: Colors.white),
+                      label: const Text(
+                        'Keluar dari Akun',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildInfoRow({
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
-    ),
-  );
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEFF6FF),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: _primary, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(fontSize: 12, color: _textGrey),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: _textDark,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _MenuData {
@@ -824,7 +1089,7 @@ class _MenuData {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.color = const Color(0xFF0D6EFD),
+    this.color = const Color(0xFF2563EB),
     this.bgColor = const Color(0xFFEAF2FF),
   });
 }
