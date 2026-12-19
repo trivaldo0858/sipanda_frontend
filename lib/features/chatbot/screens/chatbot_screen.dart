@@ -495,31 +495,26 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
               style: TextStyle(fontSize: 11, color: _textGrey, height: 1.3),
             ),
           ] else ...[
-            if (provider.contact.active) ...[
-              _buildConsultationActionButton(
-                onPressed: () => provider.requestConsultation(),
-                label: 'Hubungi Bidan',
-                icon: Icons.support_agent_rounded,
-                color: const Color(0xFF155DFC),
-              ),
-            ] else ...[
-              _buildConsultationActionButton(
-                onPressed: () => provider.requestConsultation(),
-                label: 'Hubungi Bidan',
-                icon: Icons.support_agent_rounded,
-                color: const Color(0xFF155DFC),
-              ),
-              const SizedBox(height: 8),
-              if (provider.contact.nextSchedule != null) ...[
-                Text(
-                  'Jadwal pelayanan berikutnya: ${provider.contact.nextSchedule}',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: _textGrey,
-                    height: 1.3,
-                  ),
+            _buildConsultationActionButton(
+              onPressed: provider.contact.hasActiveConsultation
+                  ? null
+                  : () => provider.requestConsultation(),
+              label: provider.contact.hasActiveConsultation
+                  ? 'Konsultasi Aktif'
+                  : 'Hubungi Bidan',
+              icon: Icons.support_agent_rounded,
+              color: const Color(0xFF155DFC),
+            ),
+            const SizedBox(height: 8),
+            if (provider.contact.nextSchedule != null) ...[
+              Text(
+                'Jadwal pelayanan berikutnya: ',
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: _textGrey,
+                  height: 1.3,
                 ),
-              ],
+              ),
             ],
           ],
         ],
@@ -542,7 +537,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   }
 
   Widget _buildConsultationActionButton({
-    required VoidCallback onPressed,
+    required VoidCallback? onPressed,
     required String label,
     required IconData icon,
     required Color color,
@@ -650,7 +645,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
               onPressed: () => _confirmEnd(context, provider),
               child: const Text('Selesai'),
             )
-          else
+          else if (!provider.contact.hasActiveConsultation)
             TextButton(
               onPressed: () => provider.requestConsultation(),
               child: const Text('Hubungi'),

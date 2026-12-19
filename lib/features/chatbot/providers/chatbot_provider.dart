@@ -194,10 +194,18 @@ class ChatbotProvider extends ChangeNotifier {
   }
 
   Future<void> requestConsultation() async {
+    final status = _contact.activeStatus;
+    if (status == 'menunggu' || status == 'sedang_dilayani' || _contact.hasActiveConsultation) {
+      _errorMessage = 'Konsultasi sudah aktif. Tunggu respons bidan atau selesaikan konsultasi sebelumnya.';
+      notifyListeners();
+      return;
+    }
+
     _errorMessage = null;
     notifyListeners();
     try {
       _contact = await _service.requestConsultation();
+      _errorMessage = null;
     } catch (error) {
       _errorMessage = _messageFrom(error);
     }
@@ -213,6 +221,8 @@ class ChatbotProvider extends ChangeNotifier {
         visible: _contact.visible,
         active: false,
         nextSchedule: _contact.nextSchedule,
+        hasActiveConsultation: false,
+        activeStatus: null,
       );
     } catch (error) {
       _errorMessage = _messageFrom(error);
@@ -229,6 +239,8 @@ class ChatbotProvider extends ChangeNotifier {
         visible: _contact.visible,
         active: false,
         nextSchedule: _contact.nextSchedule,
+        hasActiveConsultation: false,
+        activeStatus: null,
       );
     } catch (error) {
       _errorMessage = _messageFrom(error);

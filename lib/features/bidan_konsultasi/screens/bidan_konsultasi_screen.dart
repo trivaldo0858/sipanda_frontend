@@ -352,10 +352,12 @@ class _BidanKonsultasiChatScreenState
   void initState() {
     super.initState();
     _provider = context.read<BidanKonsultasiProvider>();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _provider.openDetail(widget.konsultasi.id).then((_) {
-        if (mounted) _provider.startPolling(widget.konsultasi.id);
-      });
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final ok = await _provider.openDetail(widget.konsultasi.id);
+      if (!mounted) return;
+      if (ok) {
+        _provider.startPolling(widget.konsultasi.id);
+      }
     });
   }
 

@@ -54,13 +54,19 @@ class AuthService {
         data: {'id_posyandu': idPosyandu, 'password': passwordKader},
       );
 
-      final data = res.data['data'] as Map<String, dynamic>;
-      final user = AuthUser.fromLoginResponse(data, defaultRole: 'Posyandu');
+      final body = _asMap(res.data);
+      final payload = _asMap(body['data']).isNotEmpty ? _asMap(body['data']) : body;
+      if (payload.isEmpty) {
+        throw const FormatException('Respons login Posyandu tidak valid.');
+      }
+      final user = AuthUser.fromLoginResponse(payload, defaultRole: 'Posyandu');
 
       await _saveSession(user);
       return user;
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
+    } on FormatException catch (e) {
+      throw ApiException(message: e.message);
     }
   }
 
@@ -74,12 +80,18 @@ class AuthService {
         ApiConstants.loginBidan,
         data: {'username': username, 'password': password},
       );
-      final data = res.data['data'] as Map<String, dynamic>;
-      final user = AuthUser.fromLoginResponse(data, defaultRole: 'Bidan');
+      final body = _asMap(res.data);
+      final payload = _asMap(body['data']).isNotEmpty ? _asMap(body['data']) : body;
+      if (payload.isEmpty) {
+        throw const FormatException('Respons login Bidan tidak valid.');
+      }
+      final user = AuthUser.fromLoginResponse(payload, defaultRole: 'Bidan');
       await _saveSession(user);
       return user;
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
+    } on FormatException catch (e) {
+      throw ApiException(message: e.message);
     }
   }
 
@@ -98,11 +110,16 @@ class AuthService {
       );
       final response = _asMap(res.data);
       final data = {...response, ..._asMap(response['data'])};
+      if (data.isEmpty) {
+        throw const FormatException('Respons login Orang Tua tidak valid.');
+      }
       final user = AuthUser.fromOrangTuaResponse(data);
       await _saveSession(user);
       return user;
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
+    } on FormatException catch (e) {
+      throw ApiException(message: e.message);
     }
   }
 
@@ -112,9 +129,12 @@ class AuthService {
       await _dio.post(ApiConstants.logout);
     } catch (_) {
     } finally {
-      await _clearSession();
+      await clearSession();
     }
   }
+
+  /// Menghapus seluruh data sesi lokal tanpa memanggil API.
+  Future<void> clearSession() => _clearSession();
 
   // ── CEK SESSION ───────────────────────────────────────
   Future<bool> isLoggedIn() async {

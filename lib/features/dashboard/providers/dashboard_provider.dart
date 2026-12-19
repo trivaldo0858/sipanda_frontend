@@ -1,4 +1,4 @@
-// lib/features/dashboard/providers/dashboard_provider.dart
+﻿// lib/features/dashboard/providers/dashboard_provider.dart
 
 import 'package:flutter/material.dart';
 import '../models/dashboard_model.dart';
@@ -13,28 +13,28 @@ class DashboardProvider extends ChangeNotifier {
       : _service = service ?? DashboardService();
 
   DashboardStatus _status = DashboardStatus.initial;
-  String?         _errorMessage;
+  String? _errorMessage;
 
   DashboardKader? _kaderData;
   DashboardBidan? _bidanData;
-  DashboardOrtu?  _ortuData;
+  DashboardOrtu? _ortuData;
 
-  DashboardStatus get status       => _status;
-  String?         get errorMessage => _errorMessage;
-  DashboardKader? get kaderData    => _kaderData;
-  DashboardBidan? get bidanData    => _bidanData;
-  DashboardOrtu?  get ortuData     => _ortuData;
-  bool get isLoading               => _status == DashboardStatus.loading;
+  DashboardStatus get status => _status;
+  String? get errorMessage => _errorMessage;
+  DashboardKader? get kaderData => _kaderData;
+  DashboardBidan? get bidanData => _bidanData;
+  DashboardOrtu? get ortuData => _ortuData;
+  bool get isLoading => _status == DashboardStatus.loading;
 
   Future<void> loadKader() async {
     _status = DashboardStatus.loading;
     notifyListeners();
     try {
       _kaderData = await _service.getDashboardKader();
-      _status    = DashboardStatus.loaded;
+      _status = DashboardStatus.loaded;
     } catch (e) {
       _errorMessage = e.toString();
-      _status       = DashboardStatus.error;
+      _status = DashboardStatus.error;
     }
     notifyListeners();
   }
@@ -44,10 +44,10 @@ class DashboardProvider extends ChangeNotifier {
     notifyListeners();
     try {
       _bidanData = await _service.getDashboardBidan();
-      _status    = DashboardStatus.loaded;
+      _status = DashboardStatus.loaded;
     } catch (e) {
       _errorMessage = e.toString();
-      _status       = DashboardStatus.error;
+      _status = DashboardStatus.error;
     }
     notifyListeners();
   }
@@ -57,29 +57,29 @@ class DashboardProvider extends ChangeNotifier {
     notifyListeners();
     try {
       _ortuData = await _service.getDashboardOrtu();
-      // Debug
-      if (_ortuData != null && _ortuData!.daftarAnak.isNotEmpty) {
-        final anak = _ortuData!.daftarAnak.first;
-        debugPrint('DEBUG nama_anak: ${anak.namaAnak}');
-        debugPrint('DEBUG berat_terakhir: ${anak.beratTerakhir}');
-        debugPrint('DEBUG tinggi_terakhir: ${anak.tinggiTerakhir}');
-      } else {
-        debugPrint('DEBUG daftar_anak kosong');
-      }
       _status = DashboardStatus.loaded;
     } catch (e) {
-      debugPrint('DEBUG error loadOrtu: $e');
       _errorMessage = e.toString();
-      _status       = DashboardStatus.error;
+      _status = DashboardStatus.error;
     }
     notifyListeners();
   }
 
   void refresh(String role) {
-    switch (role) {
-      case 'Kader':    loadKader(); break;
-      case 'Bidan':    loadBidan(); break;
-      case 'OrangTua': loadOrtu();  break;
+    final normalized = role.toLowerCase().replaceAll(RegExp(r'[\s_-]'), '');
+    switch (normalized) {
+      case 'kader':
+      case 'posyandu':
+      case 'kaderposyandu':
+        loadKader();
+        break;
+      case 'bidan':
+        loadBidan();
+        break;
+      case 'orangtua':
+      case 'ortu':
+        loadOrtu();
+        break;
     }
   }
 }

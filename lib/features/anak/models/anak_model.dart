@@ -1,3 +1,5 @@
+﻿// lib/features/anak/models/anak_model.dart
+
 class AnakModel {
   final String nikAnak;
   final int idPosyandu;
@@ -30,23 +32,45 @@ class AnakModel {
   });
 
   factory AnakModel.fromJson(Map<String, dynamic> json) {
-    final orangTua = json['orang_tua'] as Map<String, dynamic>?;
-    final posyandu = json['posyandu'] as Map<String, dynamic>?;
+    Map<String, dynamic>? asMap(dynamic v) {
+      if (v is Map<String, dynamic>) return v;
+      if (v is Map) return v.map((k, val) => MapEntry(k.toString(), val));
+      return null;
+    }
+    int? asInt(dynamic v) {
+      if (v is int) return v;
+      if (v is num) return v.toInt();
+      return int.tryParse(v?.toString() ?? '');
+    }
+    String asString(dynamic v, {String fallback = ''}) {
+      if (v == null) return fallback;
+      final s = v.toString();
+      return s.isEmpty ? fallback : s;
+    }
+
+    final orangTua = asMap(json['orang_tua']);
+    final posyandu = asMap(json['posyandu']);
 
     return AnakModel(
-      nikAnak: json['nik_anak'] as String,
-      idPosyandu: json['id_posyandu'] as int? ?? 0,
-      namaAnak: json['nama_anak'] as String,
-      tglLahir: json['tgl_lahir'] as String,
-      jenisKelamin: json['jenis_kelamin'] as String,
-      namaAyah: json['nama_ayah'] as String? ?? '',
-      namaIbu: json['nama_ibu'] as String? ?? orangTua?['nama_ibu'] as String?,
-      noTelp: orangTua?['no_telp'] as String?,
-      alamat: json['alamat'] as String? ?? orangTua?['alamat'] as String? ?? '',
-      umurBulan: json['umur_bulan'] as int?,
-      umurFormat: json['umur_format'] as String?,
-      namaPosyandu: posyandu?['nama_posyandu'] as String?,
-      alamatPosyandu: posyandu?['alamat'] as String?,
+      nikAnak: asString(json['nik_anak']),
+      idPosyandu: asInt(json['id_posyandu']) ?? 0,
+      namaAnak: asString(json['nama_anak']),
+      tglLahir: asString(json['tgl_lahir']),
+      jenisKelamin: asString(json['jenis_kelamin'], fallback: 'L'),
+      namaAyah: asString(json['nama_ayah']),
+      namaIbu: asString(json['nama_ibu']).isNotEmpty
+          ? asString(json['nama_ibu'])
+          : asString(orangTua?['nama_ibu']).isNotEmpty
+              ? asString(orangTua?['nama_ibu'])
+              : null,
+      noTelp: asString(orangTua?['no_telp']).isNotEmpty ? asString(orangTua?['no_telp']) : null,
+      alamat: asString(json['alamat']).isNotEmpty
+          ? asString(json['alamat'])
+          : asString(orangTua?['alamat']),
+      umurBulan: asInt(json['umur_bulan']),
+      umurFormat: asString(json['umur_format']).isNotEmpty ? asString(json['umur_format']) : null,
+      namaPosyandu: asString(posyandu?['nama_posyandu']).isNotEmpty ? asString(posyandu?['nama_posyandu']) : null,
+      alamatPosyandu: asString(posyandu?['alamat']).isNotEmpty ? asString(posyandu?['alamat']) : null,
     );
   }
 
