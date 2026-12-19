@@ -143,16 +143,14 @@ class _DashboardOrtuScreenState extends State<DashboardOrtuScreen> {
   Widget _buildBerandaTab() {
     return Consumer<DashboardProvider>(
       builder: (context, provider, _) {
-        return Scaffold(
-          backgroundColor: _background,
-          appBar: PreferredSize(
-            preferredSize: const Size.fromHeight(80),
-            child: _buildAppBar(),
-          ),
-          body: RefreshIndicator(
-            color: _primary,
-            onRefresh: () => provider.loadOrtu(),
-            child: CustomScrollView(
+        return Column(
+          children: [
+            _buildAppBar(),
+            Expanded(
+              child: RefreshIndicator(
+                color: _primary,
+                onRefresh: () => provider.loadOrtu(),
+                child: CustomScrollView(
               slivers: [
                 if (provider.isLoading)
                   const SliverFillRemaining(
@@ -221,6 +219,8 @@ class _DashboardOrtuScreenState extends State<DashboardOrtuScreen> {
               ],
             ),
           ),
+        ),
+          ],
         );
       },
     );

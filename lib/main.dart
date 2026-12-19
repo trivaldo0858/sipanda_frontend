@@ -1,4 +1,4 @@
-// lib/main.dart
+﻿// lib/main.dart
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -6,7 +6,7 @@ import 'core/network/api_client.dart';
 import 'router/app_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
-// ── Import semua Provider per fitur ───────────────────────
+// Import semua Provider per fitur.
 import 'features/auth/providers/auth_provider.dart';
 import 'features/dashboard/providers/dashboard_provider.dart';
 import 'features/anak/providers/anak_provider.dart';
@@ -19,21 +19,46 @@ import 'features/bidan_konsultasi/providers/bidan_konsultasi_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting('id_ID', null); // ← wajib ada
-  // Inisialisasi API Client (Dio)
+  await initializeDateFormatting('id_ID', null);
+
   ApiClient.instance.init();
 
   runApp(const SipandaApp());
 }
 
-class SipandaApp extends StatelessWidget {
+class SipandaApp extends StatefulWidget {
   const SipandaApp({super.key});
+
+  @override
+  State<SipandaApp> createState() => _SipandaAppState();
+}
+
+class _SipandaAppState extends State<SipandaApp> {
+  late final AuthProvider _authProvider;
+  late final AppRouter _appRouter;
+
+  @override
+  void initState() {
+    super.initState();
+    _authProvider = AuthProvider();
+    ApiClient.instance.onUnauthorized = _authProvider.handleUnauthorized;
+    _appRouter = AppRouter(_authProvider);
+    // Bootstrap sesi lokal sekali saat app start.
+    _authProvider.checkSession();
+  }
+
+  @override
+  void dispose() {
+    _appRouter.dispose();
+    _authProvider.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider<AuthProvider>.value(value: _authProvider),
         ChangeNotifierProvider(create: (_) => DashboardProvider()),
         ChangeNotifierProvider(create: (_) => AnakProvider()),
         ChangeNotifierProvider(create: (_) => PemeriksaanProvider()),
@@ -43,16 +68,11 @@ class SipandaApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => ChatbotProvider()),
         ChangeNotifierProvider(create: (_) => BidanKonsultasiProvider()),
       ],
-      child: Builder(
-        builder: (context) {
-          final router = AppRouter.createRouter(context);
-          return MaterialApp.router(
-            title: 'Posyandu-In',
-            debugShowCheckedModeBanner: false,
-            theme: _buildTheme(),
-            routerConfig: router,
-          );
-        },
+      child: MaterialApp.router(
+        title: 'Posyandu-In',
+        debugShowCheckedModeBanner: false,
+        theme: _buildTheme(),
+        routerConfig: _appRouter.router,
       ),
     );
   }
@@ -75,8 +95,6 @@ class SipandaApp extends StatelessWidget {
         surface: cardWhite,
       ),
       scaffoldBackgroundColor: background,
-
-      // ── AppBar ──────────────────────────────────
       appBarTheme: const AppBarTheme(
         backgroundColor: cardWhite,
         foregroundColor: textDark,
@@ -89,8 +107,6 @@ class SipandaApp extends StatelessWidget {
         ),
         iconTheme: IconThemeData(color: textDark),
       ),
-
-      // ── Card ────────────────────────────────────
       cardTheme: CardThemeData(
         color: cardWhite,
         elevation: 0,
@@ -100,8 +116,6 @@ class SipandaApp extends StatelessWidget {
         ),
         margin: EdgeInsets.zero,
       ),
-
-      // ── ElevatedButton ──────────────────────────
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: primary,
@@ -114,8 +128,6 @@ class SipandaApp extends StatelessWidget {
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
-
-      // ── OutlinedButton ──────────────────────────
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: primary,
@@ -127,8 +139,6 @@ class SipandaApp extends StatelessWidget {
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
-
-      // ── InputDecoration ─────────────────────────
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: borderLight,
@@ -164,8 +174,6 @@ class SipandaApp extends StatelessWidget {
         ),
         errorStyle: const TextStyle(fontSize: 12, color: danger),
       ),
-
-      // ── BottomNavigationBar ─────────────────────
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: cardWhite,
         selectedItemColor: primary,
@@ -178,15 +186,11 @@ class SipandaApp extends StatelessWidget {
         ),
         unselectedLabelStyle: TextStyle(fontSize: 11),
       ),
-
-      // ── Divider ─────────────────────────────────
       dividerTheme: const DividerThemeData(
         color: border,
         thickness: 1,
         space: 0,
       ),
-
-      // ── SnackBar ────────────────────────────────
       snackBarTheme: SnackBarThemeData(
         backgroundColor: textDark,
         contentTextStyle: const TextStyle(fontSize: 14, color: cardWhite),

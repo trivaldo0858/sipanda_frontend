@@ -14,12 +14,14 @@ class AuthProvider extends ChangeNotifier {
   AuthStatus _status = AuthStatus.initial;
   AuthUser? _user;
   String? _errorMessage;
+  bool _sessionInitialized = false;
 
   AuthStatus get status => _status;
   AuthUser? get user => _user;
   String? get errorMessage => _errorMessage;
   bool get isLoading => _status == AuthStatus.loading;
   bool get isAuthenticated => _status == AuthStatus.authenticated;
+  bool get sessionInitialized => _sessionInitialized;
 
   List<PosyanduItem> _posyanduList = [];
   bool _posyanduLoading = false;
@@ -31,17 +33,37 @@ class AuthProvider extends ChangeNotifier {
 
   // ── Cek session saat app start ────────────────────────
   Future<void> checkSession() async {
+    if (_sessionInitialized) return;
     final loggedIn = await _service.isLoggedIn();
     if (loggedIn) {
       // Load user lengkap dari SharedPreferences
       final savedUser = await _service.loadUserFromSession();
-      _user = savedUser;
-      _status = savedUser == null
-          ? AuthStatus.unauthenticated
-          : AuthStatus.authenticated;
+      if (savedUser == null) {
+        // Sesi tersimpan tidak lengkap/korup: bersihkan agar tidak stale.
+        await _service.clearSession();
+        _user = null;
+        _status = AuthStatus.unauthenticated;
+      } else {
+        _user = savedUser;
+        _status = AuthStatus.authenticated;
+      }
     } else {
+      _user = null;
       _status = AuthStatus.unauthenticated;
     }
+    _sessionInitialized = true;
+    notifyListeners();
+  }
+
+  /// Dipanggil interceptor saat token ditolak server (401).
+  Future<void> handleUnauthorized() async {
+    if (_status == AuthStatus.unauthenticated && _user == null) return;
+    await _service.clearSession();
+    _user = null;
+    _status = AuthStatus.unauthenticated;
+    _sessionInitialized = true;
+    _posyanduList = [];
+    _posyanduError = null;
     notifyListeners();
   }
 
@@ -123,6 +145,7 @@ class AuthProvider extends ChangeNotifier {
     await _service.logout();
     _user = null;
     _status = AuthStatus.unauthenticated;
+    _sessionInitialized = true;
     _posyanduList = [];
     _posyanduError = null;
     notifyListeners();

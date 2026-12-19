@@ -11,6 +11,22 @@ class AnakService {
   final Dio _dio = ApiClient.instance.dio;
 
   // ── GET LIST ANAK ─────────────────────────────────────
+  Map<String, dynamic> _asMap(dynamic v) {
+    if (v is Map<String, dynamic>) return v;
+    if (v is Map) return v.map((k, val) => MapEntry(k.toString(), val));
+    return <String, dynamic>{};
+  }
+
+  List _extractList(dynamic body) {
+    final map = _asMap(body);
+    final data = map['data'];
+    if (data is List) return data;
+    final dataMap = _asMap(data);
+    if (dataMap['data'] is List) return dataMap['data'] as List;
+    if (body is List) return body;
+    return const [];
+  }
+
   Future<List<AnakModel>> getAnakList({String? search, int? idPosyandu}) async {
     try {
       final res = await _dio.get(
@@ -20,11 +36,15 @@ class AnakService {
           if (idPosyandu != null) 'id_posyandu': idPosyandu,
         },
       );
-      final List data =
-          res.data['data']['data'] as List? ?? res.data['data'] as List? ?? [];
-      return data.map((e) => AnakModel.fromJson(e)).toList();
+      final data = _extractList(res.data);
+      return data
+          .whereType<Map>()
+          .map((e) => AnakModel.fromJson(_asMap(e)))
+          .toList();
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
+    } on FormatException catch (e) {
+      throw ApiException(message: e.message);
     }
   }
 
@@ -32,10 +52,15 @@ class AnakService {
   Future<List<PosyanduItem>> getBidanPosyandu() async {
     try {
       final res = await _dio.get(ApiConstants.bidanPosyandu);
-      final List data = res.data['data'] as List? ?? [];
-      return data.map((e) => PosyanduItem.fromJson(e)).toList();
+      final data = _extractList(res.data);
+      return data
+          .whereType<Map>()
+          .map((e) => PosyanduItem.fromJson(_asMap(e)))
+          .toList();
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
+    } on FormatException catch (e) {
+      throw ApiException(message: e.message);
     }
   }
 
@@ -43,9 +68,13 @@ class AnakService {
   Future<AnakModel> getAnakDetail(String nikAnak) async {
     try {
       final res = await _dio.get(ApiConstants.anakDetail(nikAnak));
-      return AnakModel.fromJson(res.data['data'] as Map<String, dynamic>);
+      final map = _asMap(res.data);
+      final payload = _asMap(map['data']).isNotEmpty ? _asMap(map['data']) : map;
+      return AnakModel.fromJson(payload);
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
+    } on FormatException catch (e) {
+      throw ApiException(message: e.message);
     }
   }
 
@@ -74,9 +103,13 @@ class AnakService {
           'no_telp_ibu': ?noTelpIbu,
         },
       );
-      return AnakModel.fromJson(res.data['data'] as Map<String, dynamic>);
+      final map = _asMap(res.data);
+      final payload = _asMap(map['data']).isNotEmpty ? _asMap(map['data']) : map;
+      return AnakModel.fromJson(payload);
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
+    } on FormatException catch (e) {
+      throw ApiException(message: e.message);
     }
   }
 
@@ -100,9 +133,13 @@ class AnakService {
           'nama_ayah': namaAyah,
         },
       );
-      return AnakModel.fromJson(res.data['data'] as Map<String, dynamic>);
+      final map = _asMap(res.data);
+      final payload = _asMap(map['data']).isNotEmpty ? _asMap(map['data']) : map;
+      return AnakModel.fromJson(payload);
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
+    } on FormatException catch (e) {
+      throw ApiException(message: e.message);
     }
   }
 

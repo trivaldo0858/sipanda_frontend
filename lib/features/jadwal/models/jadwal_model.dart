@@ -1,4 +1,4 @@
-// lib/features/jadwal/models/jadwal_model.dart
+﻿// lib/features/jadwal/models/jadwal_model.dart
 
 class JadwalModel {
   final int idJadwal;
@@ -19,26 +19,44 @@ class JadwalModel {
     this.namaBidan,
   });
 
-  factory JadwalModel.fromJson(Map<String, dynamic> json) => JadwalModel(
-    idJadwal: json['id_jadwal'] as int,
-    idPosyandu: json['id_posyandu'] as int?,
-    tglKegiatan: json['tgl_kegiatan'] as String,
-    lokasi: json['lokasi'] as String,
-    agenda: json['agenda'] as String?,
-    namaPosyandu: json['posyandu']?['nama_posyandu'] as String?,
-    namaBidan:
-        json['nama_bidan'] as String? ??
-        json['bidan']?['nama_bidan'] as String?,
-  );
+  factory JadwalModel.fromJson(Map<String, dynamic> json) {
+    int? asInt(dynamic v) {
+      if (v is int) return v;
+      if (v is num) return v.toInt();
+      return int.tryParse(v?.toString() ?? '');
+    }
+    String asString(dynamic v, {String fallback = ''}) {
+      if (v == null) return fallback;
+      final s = v.toString();
+      return s.isEmpty ? fallback : s;
+    }
+    Map<String, dynamic>? asMap(dynamic v) {
+      if (v is Map<String, dynamic>) return v;
+      if (v is Map) return v.map((k, val) => MapEntry(k.toString(), val));
+      return null;
+    }
 
-  // Format tanggal untuk display
+    final posyandu = asMap(json['posyandu']);
+    final bidan = asMap(json['bidan']);
+
+    return JadwalModel(
+      idJadwal: asInt(json['id_jadwal']) ?? 0,
+      idPosyandu: asInt(json['id_posyandu']),
+      tglKegiatan: asString(json['tgl_kegiatan']),
+      lokasi: asString(json['lokasi']),
+      agenda: asString(json['agenda']).isNotEmpty ? asString(json['agenda']) : null,
+      namaPosyandu: asString(posyandu?['nama_posyandu']).isNotEmpty ? asString(posyandu?['nama_posyandu']) : null,
+      namaBidan: asString(json['nama_bidan']).isNotEmpty
+          ? asString(json['nama_bidan'])
+          : (asString(bidan?['nama_bidan']).isNotEmpty ? asString(bidan?['nama_bidan']) : null),
+    );
+  }
+
   DateTime get tglDateTime {
     final dateOnly = tglKegiatan.split('T').first;
     final parts = dateOnly.split('-');
     if (parts.length == 3) {
-      final timeMatch = RegExp(
-        r'(?:T|\s)(\d{2}):(\d{2})',
-      ).firstMatch(tglKegiatan);
+      final timeMatch = RegExp(r'(?:T|\s)(\d{2}):(\d{2})').firstMatch(tglKegiatan);
       final hour = timeMatch != null ? int.parse(timeMatch.group(1)!) : 0;
       final minute = timeMatch != null ? int.parse(timeMatch.group(2)!) : 0;
       return DateTime(
@@ -49,7 +67,11 @@ class JadwalModel {
         minute,
       );
     }
-    return DateTime.parse(tglKegiatan);
+    try {
+      return DateTime.parse(tglKegiatan);
+    } catch (_) {
+      return DateTime.now();
+    }
   }
 
   bool get isUpcoming {
@@ -68,6 +90,5 @@ class JadwalModel {
     return _calendarDate(tglDateTime).isBefore(_calendarDate(now));
   }
 
-  DateTime _calendarDate(DateTime date) =>
-      DateTime(date.year, date.month, date.day);
+  DateTime _calendarDate(DateTime date) => DateTime(date.year, date.month, date.day);
 }
