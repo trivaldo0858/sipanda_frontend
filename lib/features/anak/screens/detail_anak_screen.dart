@@ -163,8 +163,16 @@ class _DetailAnakScreenState extends State<DetailAnakScreen> {
 
   String _formatTanggal(String tgl) {
     try {
-      // Tanggal lahir date-only: jangan konversi timezone (hindari mundur 1 hari).
-      final dateOnly = tgl.split('T').first.trim();
+      // ISO datetime UTC (Laravel date cast) = midnight WIB. Jangan pakai timezone device.
+      final raw = tgl.trim();
+      if (raw.contains('T')) {
+        final dt = DateTime.tryParse(raw);
+        if (dt != null) {
+          final wib = dt.toUtc().add(const Duration(hours: 7));
+          return '//';
+        }
+      }
+      final dateOnly = raw.split(' ').first;
       final parts = dateOnly.split('-');
       if (parts.length == 3) {
         final y = int.parse(parts[0]);
@@ -172,7 +180,8 @@ class _DetailAnakScreenState extends State<DetailAnakScreen> {
         final d = int.parse(parts[2]);
         return '//';
       }
-      final dt = DateTime.parse(tgl);
+      final dt = DateTime.parse(raw);
+      final wib = dt.isUtc ? dt.toUtc().add(const Duration(hours: 7)) : dt;
       return '//';
     } catch (_) {
       return tgl;
