@@ -164,7 +164,7 @@ class _DetailAnakScreenState extends State<DetailAnakScreen> {
   String _formatTanggal(String tgl) {
     try {
       // Tanggal lahir date-only: jangan konversi timezone (hindari mundur 1 hari).
-      final dateOnly = tgl.split('T').first.trim();
+      final dateOnly = tgl.split('T').first.split(' ').first.trim();
       final parts = dateOnly.split('-');
       if (parts.length == 3) {
         final y = int.parse(parts[0]);

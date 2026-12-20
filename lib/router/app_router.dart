@@ -17,6 +17,7 @@ import '../features/imunisasi/screens/daftar_imunisasi_screen.dart';
 import '../features/jadwal/screens/jadwal_screen.dart';
 import '../features/notifikasi/screens/notifikasi_screen.dart';
 import '../features/laporan/screens/laporan_screen.dart';
+import '../features/kms/screens/kms_screen.dart';
 import '../features/chatbot/screens/chatbot_screen.dart';
 
 class AppRouter {
@@ -129,6 +130,14 @@ class AppRouter {
         builder: (context, state) => const NotifikasiScreen(),
       ),
       GoRoute(
+        path: '/kms/:nikAnak',
+        name: 'kms',
+        builder: (context, state) {
+          final nikAnak = state.pathParameters['nikAnak'] ?? '';
+          return KmsScreen(nikAnak: nikAnak);
+        },
+      ),
+      GoRoute(
         path: '/laporan',
         name: 'laporan',
         builder: (context, state) => const LaporanScreen(),
@@ -171,7 +180,7 @@ class AppRouter {
           location.startsWith('/pemeriksaan') ||
           location.startsWith('/imunisasi') ||
           location.startsWith('/jadwal') ||
-          location == '/kms' ||
+          location.startsWith('/kms') ||
           location == '/laporan';
     }
 
@@ -182,6 +191,7 @@ class AppRouter {
           location.startsWith('/anak/') ||
           location.startsWith('/imunisasi') ||
           location.startsWith('/pemeriksaan') ||
+          location.startsWith('/kms') ||
           location == '/jadwal' ||
           location.startsWith('/jadwal/') ||
           location == '/laporan';
