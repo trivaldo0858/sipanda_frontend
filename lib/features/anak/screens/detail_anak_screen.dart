@@ -1,4 +1,4 @@
-// lib/features/anak/screens/detail_anak_screen.dart
+﻿// lib/features/anak/screens/detail_anak_screen.dart
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -163,16 +163,26 @@ class _DetailAnakScreenState extends State<DetailAnakScreen> {
 
   String _formatTanggal(String tgl) {
     try {
+      // Tanggal lahir date-only: jangan konversi timezone (hindari mundur 1 hari).
+      final dateOnly = tgl.split('T').first.trim();
+      final parts = dateOnly.split('-');
+      if (parts.length == 3) {
+        final y = int.parse(parts[0]);
+        final m = int.parse(parts[1]);
+        final d = int.parse(parts[2]);
+        return '//';
+      }
       final dt = DateTime.parse(tgl);
-      final local = dt.isUtc ? dt.toLocal() : dt;
-      return '${local.day.toString().padLeft(2,'0')}/${local.month.toString().padLeft(2,'0')}/${local.year}';
-    } catch (_) { return tgl; }
+      return '//';
+    } catch (_) {
+      return tgl;
+    }
   }
 
   Widget _buildAksiCard(BuildContext context, AnakModel anak, bool isKader, bool isBidan) {
     return Column(
       children: [
-        // Grafik KMS — semua role
+        // Grafik KMS â€” semua role
         _buildAksiButton(
           icon: Icons.show_chart_rounded,
           label: 'Grafik KMS',
@@ -256,8 +266,8 @@ class _DetailAnakScreenState extends State<DetailAnakScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${item.beratBadan ?? '-'} kg • '
-                            '${item.tinggiBadan ?? '-'} cm • '
+                            '${item.beratBadan ?? '-'} kg â€¢ '
+                            '${item.tinggiBadan ?? '-'} cm â€¢ '
                             'LK ${item.lingkarKepala ?? '-'} cm',
                             style: const TextStyle(
                               fontSize: 12,

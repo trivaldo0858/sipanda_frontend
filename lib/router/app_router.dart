@@ -13,6 +13,7 @@ import '../features/anak/screens/detail_anak_screen.dart';
 import '../features/anak/models/anak_model.dart';
 import '../features/pemeriksaan/screens/pilih_anak_pemeriksaan_screen.dart';
 import '../features/imunisasi/screens/catat_imunisasi_screen.dart';
+import '../features/imunisasi/screens/daftar_imunisasi_screen.dart';
 import '../features/jadwal/screens/jadwal_screen.dart';
 import '../features/notifikasi/screens/notifikasi_screen.dart';
 import '../features/laporan/screens/laporan_screen.dart';
@@ -113,6 +114,11 @@ class AppRouter {
         },
       ),
       GoRoute(
+        path: '/imunisasi/daftar',
+        name: 'imunisasi-daftar',
+        builder: (context, state) => const DaftarImunisasiScreen(),
+      ),
+      GoRoute(
         path: '/jadwal',
         name: 'jadwal',
         builder: (context, state) => const JadwalScreen(),
@@ -172,8 +178,13 @@ class AppRouter {
     if (isBidan) {
       return location.startsWith('/dashboard/bidan') ||
           location.startsWith('/bidan/konsultasi') ||
+          location == '/anak' ||
+          location.startsWith('/anak/') ||
+          location.startsWith('/imunisasi') ||
+          location.startsWith('/pemeriksaan') ||
           location == '/jadwal' ||
-          location.startsWith('/jadwal/');
+          location.startsWith('/jadwal/') ||
+          location == '/laporan';
     }
 
     if (isOrtu) {

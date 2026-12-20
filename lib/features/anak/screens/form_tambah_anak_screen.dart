@@ -43,11 +43,22 @@ class _FormTambahAnakScreenState extends State<FormTambahAnakScreen> {
       _namaAyahCtrl.text = a.namaAyah;
       _alamatCtrl.text = a.alamat ?? '';
       _jenisKelamin = a.jenisKelamin;
-      final parsedTgl = DateTime.tryParse(a.tglLahir);
-      _tglLahir = parsedTgl == null
-          ? null
-          : (parsedTgl.isUtc ? parsedTgl.toLocal() : parsedTgl);
+      _tglLahir = _parseDateOnly(a.tglLahir);
     }
+  }
+
+  DateTime? _parseDateOnly(String raw) {
+    final dateOnly = raw.split('T').first.trim();
+    final parts = dateOnly.split('-');
+    if (parts.length == 3) {
+      final y = int.tryParse(parts[0]);
+      final m = int.tryParse(parts[1]);
+      final d = int.tryParse(parts[2]);
+      if (y != null && m != null && d != null) return DateTime(y, m, d);
+    }
+    final dt = DateTime.tryParse(raw);
+    if (dt == null) return null;
+    return DateTime(dt.year, dt.month, dt.day);
   }
 
   @override
