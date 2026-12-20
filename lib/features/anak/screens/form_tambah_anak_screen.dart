@@ -49,12 +49,12 @@ class _FormTambahAnakScreenState extends State<FormTambahAnakScreen> {
 
   DateTime? _parseDateOnly(String raw) {
     final value = raw.trim();
-    // ISO datetime (mis. 2022-12-25T17:00:00Z) = representasi UTC dari tanggal lokal.
+    // ISO datetime (mis. 2023-02-01T17:00:00Z) = midnight WIB yang diserialisasi UTC.
     if (value.contains('T')) {
       final dt = DateTime.tryParse(value);
       if (dt != null) {
-        final local = dt.toLocal();
-        return DateTime(local.year, local.month, local.day);
+        final wib = dt.toUtc().add(const Duration(hours: 7));
+        return DateTime(wib.year, wib.month, wib.day);
       }
     }
     // Date-only (YYYY-MM-DD) / datetime tanpa timezone.
@@ -68,7 +68,7 @@ class _FormTambahAnakScreenState extends State<FormTambahAnakScreen> {
     }
     final dt = DateTime.tryParse(value);
     if (dt == null) return null;
-    final local = dt.isUtc ? dt.toLocal() : dt;
+    final local = dt.isUtc ? dt.toUtc().add(const Duration(hours: 7)) : dt;
     return DateTime(local.year, local.month, local.day);
   }
 
