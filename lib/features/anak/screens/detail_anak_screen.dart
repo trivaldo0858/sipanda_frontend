@@ -169,7 +169,10 @@ class _DetailAnakScreenState extends State<DetailAnakScreen> {
         final dt = DateTime.tryParse(raw);
         if (dt != null) {
           final wib = dt.toUtc().add(const Duration(hours: 7));
-          return '//';
+          final dd = wib.day.toString().padLeft(2, '0');
+          final mm = wib.month.toString().padLeft(2, '0');
+          final yyyy = wib.year.toString();
+          return '$dd/$mm/$yyyy';
         }
       }
       final dateOnly = raw.split(' ').first;
@@ -178,11 +181,16 @@ class _DetailAnakScreenState extends State<DetailAnakScreen> {
         final y = int.parse(parts[0]);
         final m = int.parse(parts[1]);
         final d = int.parse(parts[2]);
-        return '//';
+        final dd = d.toString().padLeft(2, '0');
+        final mm = m.toString().padLeft(2, '0');
+        return '$dd/$mm/$y';
       }
       final dt = DateTime.parse(raw);
       final wib = dt.isUtc ? dt.toUtc().add(const Duration(hours: 7)) : dt;
-      return '//';
+      final dd = wib.day.toString().padLeft(2, '0');
+      final mm = wib.month.toString().padLeft(2, '0');
+      final yyyy = wib.year.toString();
+      return '$dd/$mm/$yyyy';
     } catch (_) {
       return tgl;
     }
