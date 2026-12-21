@@ -1642,7 +1642,12 @@ class _DashboardOrtuScreenState extends State<DashboardOrtuScreen> {
 
     _profileDetailRequestedNik = nikAnak;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _currentIndex != 2) return;
+      if (!mounted || _currentIndex != 2) {
+        if (_profileDetailRequestedNik == nikAnak) {
+          _profileDetailRequestedNik = null;
+        }
+        return;
+      }
       provider.loadAnakDetail(nikAnak);
     });
   }
@@ -1748,9 +1753,12 @@ class _DashboardOrtuScreenState extends State<DashboardOrtuScreen> {
           builder: (context, anakProvider, _) {
             final anak = listAnak.first;
             _ensureProfileDetailLoaded(anak.nikAnak, anakProvider);
-            final detailAnak = anakProvider.selectedAnak?.nikAnak == anak.nikAnak
+            final selected = anakProvider.selectedAnak?.nikAnak == anak.nikAnak
                 ? anakProvider.selectedAnak
                 : null;
+            final fromList =
+                anakProvider.anakList.where((a) => a.nikAnak == anak.nikAnak);
+            final detailAnak = selected ?? (fromList.isNotEmpty ? fromList.first : null);
             final bool isLakiLaki =
                 (detailAnak?.jenisKelamin ?? anak.jenisKelamin)
                     .toLowerCase()

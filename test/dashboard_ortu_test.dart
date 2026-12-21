@@ -51,6 +51,11 @@ class _FakeChatbotProvider extends ChatbotProvider {
   }
 }
 
+class _FakeAnakProvider extends AnakProvider {
+  @override
+  Future<void> loadAnakDetail(String nikAnak) async {}
+}
+
 DashboardOrtu _dashboardData() => DashboardOrtu(
   daftarAnak: [
     InfoAnak(
@@ -132,7 +137,7 @@ void main() {
           providers: [
             ChangeNotifierProvider.value(value: dashboardProvider),
             ChangeNotifierProvider.value(value: authProvider),
-            ChangeNotifierProvider(create: (_) => AnakProvider()),
+            ChangeNotifierProvider<AnakProvider>(create: (_) => _FakeAnakProvider()),
           ],
           child: const MaterialApp(home: DashboardOrtuScreen()),
         ),
