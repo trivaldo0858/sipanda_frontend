@@ -2797,7 +2797,10 @@ class _DashboardPosyanduScreenState extends State<DashboardPosyanduScreen> {
       _selectedChild = null;
       _childSearchController.clear();
     });
-    await context.read<DashboardProvider>().loadKader();
+    await Future.wait([
+      context.read<DashboardProvider>().loadKader(),
+      context.read<PemeriksaanProvider>().loadList(),
+    ]);
     if (mounted) {
       _showMessage(provider.successMessage ?? 'Pemeriksaan berhasil dicatat.');
     }
@@ -2845,11 +2848,14 @@ class _DashboardPosyanduScreenState extends State<DashboardPosyanduScreen> {
             );
             return false;
           }
+          await provider.loadList();
+          if (!mounted) return false;
+          final selectedId = agenda?.idJadwal ??
+              (provider.list.isNotEmpty ? provider.list.first.idJadwal : null);
           setState(() {
             _selectedDay = DateUtils.dateOnly(tanggal);
             _calendarMonth = DateTime(tanggal.year, tanggal.month);
-            _selectedAgendaId =
-                agenda?.idJadwal ?? provider.list.first.idJadwal;
+            _selectedAgendaId = selectedId;
           });
           _showMessage(
             provider.successMessage ??
@@ -3128,11 +3134,13 @@ class _DashboardPosyanduScreenState extends State<DashboardPosyanduScreen> {
       '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
   _ChildRecord _childRecordFromModel(AnakModel child) {
-    final dateOnly = child.tglLahir.split('T').first;
+    final raw = child.tglLahir.trim();
+    final parsed = DateTime.tryParse(raw);
+    final local = (parsed ?? DateTime.now()).toLocal();
     return _ChildRecord(
       nik: child.nikAnak,
       name: child.namaAnak,
-      birthDate: DateTime.parse(dateOnly),
+      birthDate: DateTime(local.year, local.month, local.day),
       gender: child.jenisKelaminLabel,
       mother: child.namaIbu ?? '—',
       father: child.namaAyah,
@@ -3141,9 +3149,11 @@ class _DashboardPosyanduScreenState extends State<DashboardPosyanduScreen> {
   }
 
   _ExamRecord _examRecordFromModel(PemeriksaanModel examination) {
-    final dateOnly = examination.tglPeriksa.split('T').first;
+    final raw = examination.tglPeriksa.trim();
+    final parsed = DateTime.tryParse(raw);
+    final local = (parsed ?? DateTime.now()).toLocal();
     return _ExamRecord(
-      date: DateTime.parse(dateOnly),
+      date: DateTime(local.year, local.month, local.day),
       nik: examination.nikAnak,
       name: _examinationChildName(examination),
       weight: _localizedMeasurement(examination.beratBadan),
