@@ -53,25 +53,29 @@ class JadwalModel {
   }
 
   DateTime get tglDateTime {
-    final dateOnly = tglKegiatan.split('T').first;
+    final raw = tglKegiatan.trim();
+    final parsed = DateTime.tryParse(raw);
+    if (parsed != null) {
+      final local = parsed.toLocal();
+      final hasClock = RegExp(r'(?:T|\s)\d{2}:\d{2}').hasMatch(raw);
+      final isUtcMidnight = parsed.isUtc && local.hour == 0 && local.minute == 0 && local.second == 0;
+      if (!hasClock || isUtcMidnight) {
+        return DateTime(local.year, local.month, local.day);
+      }
+      return DateTime(local.year, local.month, local.day, local.hour, local.minute);
+    }
+
+    final dateOnly = raw.split('T').first;
     final parts = dateOnly.split('-');
     if (parts.length == 3) {
-      final timeMatch = RegExp(r'(?:T|\s)(\d{2}):(\d{2})').firstMatch(tglKegiatan);
-      final hour = timeMatch != null ? int.parse(timeMatch.group(1)!) : 0;
-      final minute = timeMatch != null ? int.parse(timeMatch.group(2)!) : 0;
-      return DateTime(
-        int.parse(parts[0]),
-        int.parse(parts[1]),
-        int.parse(parts[2]),
-        hour,
-        minute,
-      );
+      final year = int.tryParse(parts[0]);
+      final month = int.tryParse(parts[1]);
+      final day = int.tryParse(parts[2]);
+      if (year != null && month != null && day != null) {
+        return DateTime(year, month, day);
+      }
     }
-    try {
-      return DateTime.parse(tglKegiatan);
-    } catch (_) {
-      return DateTime.now();
-    }
+    return DateTime.now();
   }
 
   bool get isUpcoming {
